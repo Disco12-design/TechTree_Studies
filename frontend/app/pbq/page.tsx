@@ -46,7 +46,17 @@ const allPbqs = [...pbqs, pbq04, pbq03, pbq06, pbq08, pbq10, pbq11, pbq02, pbq07
 
 type AnyPbq = (typeof allPbqs)[number];
 type ScoreHandler = (id: string, score: number, maxPoints: number) => void;
-type Score = { score: number; maxPoints: number };
+
+// `score` / `maxPoints` are the LATEST attempt. The best* and attemptCount
+// fields are optional because scores saved before the retake feature
+// (in localStorage or the backend) won't have them.
+type Score = {
+  score: number;
+  maxPoints: number;
+  bestScore?: number;
+  bestPercentage?: number;
+  attemptCount?: number;
+};
 type SimProps = { pbq: any; onScore: ScoreHandler };
 
 // Maps a PBQ's `kind` to its simulation. PBQs without a `kind` use PbqSim.
@@ -65,8 +75,29 @@ const SIMS: Record<string, ComponentType<SimProps>> = {
 // ---------- Helpers ----------
 
 const cleanTitle = (title: string) => title.replace(/^\d+\.\)\s*/, '');
-const toPercent = ({ score, maxPoints }: Score) =>
+const toPercent = ({ score, maxPoints }: Pick<Score, 'score' | 'maxPoints'>) =>
   maxPoints > 0 ? Math.round((score / maxPoints) * 100) : 0;
+
+// Best percentage for an entry, falling back to the latest for old data.
+const bestPercent = (s: Score) => s.bestPercentage ?? toPercent(s);
+const attemptsOf = (s: Score) => s.attemptCount ?? 1;
+
+// Builds the next Score after a new attempt. Mirrors the backend's logic so the
+// UI updates instantly (and works when signed out); the server response
+// replaces it once it arrives.
+function applyAttempt(prev: Score | undefined, score: number, maxPoints: number): Score {
+  const percentage = toPercent({ score, maxPoints });
+  const previousBest = prev ? bestPercent(prev) : -1;
+  const isNewBest = percentage > previousBest;
+
+  return {
+    score,
+    maxPoints,
+    bestScore: isNewBest ? score : (prev?.bestScore ?? prev?.score ?? score),
+    bestPercentage: isNewBest ? percentage : previousBest,
+    attemptCount: (prev ? attemptsOf(prev) : 0) + 1,
+  };
+}
 
 const scoreTone = (percent: number) => {
   if (percent >= 80) return { bar: 'bg-green-500', text: 'text-green-800', soft: 'bg-green-50 ring-green-200' };
@@ -220,6 +251,7 @@ function PbqDetail({
   const next = allPbqs[index + 1];
   const percent = score ? toPercent(score) : 0;
   const tone = scoreTone(percent);
+  const attempts = score ? attemptsOf(score) : 0;
   const Sim = ('kind' in pbq ? SIMS[pbq.kind] : PbqSim) as ComponentType<SimProps>;
 
   return (
@@ -243,7 +275,14 @@ function PbqDetail({
 
         {score && (
           <div className={`rounded-xl px-4 py-2 text-sm font-semibold ring-1 ${tone.soft} ${tone.text}`}>
-            Last score: {score.score} / {score.maxPoints} ({percent}%)
+            <p>
+              Last score: {score.score} / {score.maxPoints} ({percent}%)
+            </p>
+            {attempts > 1 && (
+              <p className="mt-0.5 text-xs font-medium">
+                Best: {bestPercent(score)}% · {attempts} attempts
+              </p>
+            )}
           </div>
         )}
 
@@ -280,6 +319,7 @@ function PbqCard({
 }) {
   const percent = score ? toPercent(score) : 0;
   const tone = scoreTone(percent);
+  const attempts = score ? attemptsOf(score) : 0;
 
   return (
     <li className="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0">
@@ -304,6 +344,11 @@ function PbqCard({
               <span>{percent}%</span>
             </div>
             <ProgressBar value={percent} barClass={tone.bar} />
+            {attempts > 1 && (
+              <p className={`mt-2 text-xs font-medium ${tone.text}`}>
+                Best: {bestPercent(score)}% · {attempts} attempts
+              </p>
+            )}
           </div>
         ) : (
           <p className="rounded-xl border border-dashed border-gray-300 px-3 py-3 text-center text-sm text-gray-500">
@@ -337,6 +382,7 @@ function PbqList({
   const results = Object.values(scores);
   const completed = results.length;
   const total = allPbqs.length;
+  // Average of each PBQ's latest score. Swap toPercent for bestPercent to average best scores instead.
   const average = completed
     ? Math.round(results.reduce((sum, s) => sum + toPercent(s), 0) / completed)
     : null;
@@ -354,7 +400,7 @@ function PbqList({
         </p>
       </header>
 
- {/* Progress overview section */}
+      {/* Progress overview section */}
       <section aria-label="Your progress" className="mb-8">
         <div className="grid gap-4 sm:grid-cols-3">
           <StatCard
@@ -402,6 +448,7 @@ export default function PBQPage() {
   const currentIndex = allPbqs.findIndex((p) => p.id === selectedId);
   const current = allPbqs[currentIndex];
 
+  // Load saved attempts from the backend. Backend values win over local ones.
   useEffect(() => {
     if (!isSignedIn) return;
 
@@ -411,7 +458,13 @@ export default function PBQPage() {
           const savedScores = Object.fromEntries(
             attempts.map((attempt) => [
               attempt.pbqId,
-              { score: attempt.score, maxPoints: attempt.maxPoints },
+              {
+                score: attempt.score,
+                maxPoints: attempt.maxPoints,
+                bestScore: attempt.bestScore ?? attempt.score,
+                bestPercentage: attempt.bestPercentage ?? attempt.percentage,
+                attemptCount: attempt.attemptCount ?? 1,
+              } satisfies Score,
             ]),
           );
           return { ...previous, ...savedScores };
@@ -420,14 +473,36 @@ export default function PBQPage() {
       .catch((error) => console.error('Unable to load PBQ attempts', error));
   }, [getToken, isSignedIn, setScores]);
 
+  // Called by a simulation each time the user submits an attempt (first try or retake).
   const handleScore: ScoreHandler = (id, score, maxPoints) => {
-    setScores((prev) => ({ ...prev, [id]: { score, maxPoints } }));
+    const previous = scores[id];
+    const percentage = toPercent({ score, maxPoints });
+    const beatBest = previous !== undefined && percentage > bestPercent(previous);
+
+    // 1. Update the UI immediately
+    setScores((prev) => ({ ...prev, [id]: applyAttempt(prev[id], score, maxPoints) }));
+    if (beatBest) toast.success(`New best score: ${percentage}%`);
+
     if (!isSignedIn) return;
 
-    void savePBQAttempt(getToken, id, score, maxPoints).catch((error) => {
-      console.error('Unable to save PBQ attempt', error);
-      toast.error('Your PBQ score could not be saved. Please try again.');
-    });
+    // 2. Save to the backend, then replace the local guess with the server's numbers
+    void savePBQAttempt(getToken, id, score, maxPoints)
+      .then((saved) => {
+        setScores((prev) => ({
+          ...prev,
+          [id]: {
+            score: saved.score,
+            maxPoints: saved.maxPoints,
+            bestScore: saved.bestScore ?? saved.score,
+            bestPercentage: saved.bestPercentage ?? saved.percentage,
+            attemptCount: saved.attemptCount ?? prev[id]?.attemptCount ?? 1,
+          },
+        }));
+      })
+      .catch((error) => {
+        console.error('Unable to save PBQ attempt', error);
+        toast.error('Your PBQ score could not be saved. Please try again.');
+      });
   };
 
   const goTo = (target?: AnyPbq) => {
