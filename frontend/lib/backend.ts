@@ -119,17 +119,14 @@ export const getBackendAttempts = (getToken: GetToken) =>
 export const saveBackendAttempt = (getToken: GetToken, attempt: ExamAttempt) =>
   request<ExamAttempt>("/api/attempts", getToken, "POST", attempt);
 
-// ---------- PBQ attempts ----------
+
 
 export type PBQAttempt = {
-  id?: string; // only returned by the save endpoint, not by GET /attempts
+  id?: string; 
   pbqId: string;
-  // latest attempt
   score: number;
   maxPoints: number;
   percentage: number;
-  // best attempt and retake tracking
-  // optional because attempts saved before the retake feature won't have them
   bestScore?: number;
   bestPercentage?: number;
   attemptCount?: number;
@@ -159,7 +156,7 @@ export const savePBQAttempt = (
 export const getPBQAttempts = (getToken: GetToken) =>
   request<PBQAttempt[]>("/api/pbq/attempts", getToken);
 
-// Full retake history for one PBQ, newest first.
+
 export const getPBQHistory = (getToken: GetToken, pbqId: string) =>
   request<PBQHistoryEntry[]>(
     `/api/pbq/${encodeURIComponent(pbqId)}/history`,
