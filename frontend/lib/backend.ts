@@ -84,10 +84,15 @@ export async function saveBackendProfile(
   );
 }
 
-// 
+// Fetches the user's profile, creating it from their Clerk data if it doesn't exist yet.
 export async function getOrCreateBackendProfile(
   getToken: GetToken,
-  clerkUser: { firstName: string | null; lastName: string | null; primaryEmailAddress: { emailAddress: string } | null; imageUrl: string | null },
+  clerkUser: {
+    firstName: string | null;
+    lastName: string | null;
+    primaryEmailAddress: { emailAddress: string } | null;
+    imageUrl: string | null;
+  },
 ): Promise<BackendProfile> {
   try {
     return await getBackendProfile(getToken);
@@ -106,11 +111,7 @@ export async function getOrCreateBackendProfile(
 }
 
 export const updateBackendStreak = (getToken: GetToken) =>
-  request<BackendStreak>(
-    "/api/profile/update-streak",
-    getToken,
-    "POST",
-  );
+  request<BackendStreak>("/api/profile/update-streak", getToken, "POST");
 
 export const getBackendAttempts = (getToken: GetToken) =>
   request<ExamAttempt[]>("/api/attempts", getToken);
@@ -118,13 +119,29 @@ export const getBackendAttempts = (getToken: GetToken) =>
 export const saveBackendAttempt = (getToken: GetToken, attempt: ExamAttempt) =>
   request<ExamAttempt>("/api/attempts", getToken, "POST", attempt);
 
+// ---------- PBQ attempts ----------
+
 export type PBQAttempt = {
-  id: string;
+  id?: string; // only returned by the save endpoint, not by GET /attempts
   pbqId: string;
+  // latest attempt
+  score: number;
+  maxPoints: number;
+  percentage: number;
+  // best attempt and retake tracking
+  // optional because attempts saved before the retake feature won't have them
+  bestScore?: number;
+  bestPercentage?: number;
+  attemptCount?: number;
+};
+
+export type PBQHistoryEntry = {
+  attemptNumber: number;
   score: number;
   maxPoints: number;
   percentage: number;
 };
+
 
 export const savePBQAttempt = (
   getToken: GetToken,
@@ -135,20 +152,24 @@ export const savePBQAttempt = (
   request<PBQAttempt>(
     `/api/pbq/${encodeURIComponent(pbqId)}/attempt`,
     getToken,
-    "PUT",
+    "POST",
     { score, maxPoints },
-  );
-
-export const updateBackendExamDate = (getToken: GetToken, examDate: string) =>
-  request<{ examDate: string }>(
-    "/api/profile/exam-date",
-    getToken,
-    "PUT",
-    { examDate },
   );
 
 export const getPBQAttempts = (getToken: GetToken) =>
   request<PBQAttempt[]>("/api/pbq/attempts", getToken);
+
+// Full retake history for one PBQ, newest first.
+export const getPBQHistory = (getToken: GetToken, pbqId: string) =>
+  request<PBQHistoryEntry[]>(
+    `/api/pbq/${encodeURIComponent(pbqId)}/history`,
+    getToken,
+  );
+
+export const updateBackendExamDate = (getToken: GetToken, examDate: string) =>
+  request<{ examDate: string }>("/api/profile/exam-date", getToken, "PUT", {
+    examDate,
+  });
 
 export const deleteBackendAttempt = async (
   getToken: GetToken,
