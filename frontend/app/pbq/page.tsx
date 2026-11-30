@@ -4,19 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { useAuth } from '@clerk/nextjs';
 import { toast } from 'sonner';
-import {
-  ArrowLeft,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  ListChecks,
-  Play,
-  RotateCcw,
-  Trophy,
-} from 'lucide-react';
+import {ArrowLeft,CheckCircle2,ChevronLeft, ChevronRight,Clock,ListChecks,Play,RotateCcw,Trophy,} from 'lucide-react';
 import { useSidebar } from '../providers/SidebarProvider';
 import { getPBQAttempts, savePBQAttempt } from '@/lib/backend';
+import RotateOverlay from '../components/RotateOverlay';
 
 import { pbqs } from '../data/pbq';
 import { pbq04 } from '../data/pbq_2';
@@ -47,9 +38,7 @@ const allPbqs = [...pbqs, pbq04, pbq03, pbq06, pbq08, pbq10, pbq11, pbq02, pbq07
 type AnyPbq = (typeof allPbqs)[number];
 type ScoreHandler = (id: string, score: number, maxPoints: number) => void;
 
-// `score` / `maxPoints` are the LATEST attempt. The best* and attemptCount
-// fields are optional because scores saved before the retake feature
-// (in localStorage or the backend) won't have them.
+
 type Score = {
   score: number;
   maxPoints: number;
@@ -59,7 +48,7 @@ type Score = {
 };
 type SimProps = { pbq: any; onScore: ScoreHandler };
 
-// Maps a PBQ's `kind` to its simulation. PBQs without a `kind` use PbqSim.
+
 const SIMS: Record<string, ComponentType<SimProps>> = {
   steps: PbqStepSim,
   listings: PbqDragSim,
@@ -78,13 +67,10 @@ const cleanTitle = (title: string) => title.replace(/^\d+\.\)\s*/, '');
 const toPercent = ({ score, maxPoints }: Pick<Score, 'score' | 'maxPoints'>) =>
   maxPoints > 0 ? Math.round((score / maxPoints) * 100) : 0;
 
-// Best percentage for an entry, falling back to the latest for old data.
 const bestPercent = (s: Score) => s.bestPercentage ?? toPercent(s);
 const attemptsOf = (s: Score) => s.attemptCount ?? 1;
 
-// Builds the next Score after a new attempt. Mirrors the backend's logic so the
-// UI updates instantly (and works when signed out); the server response
-// replaces it once it arrives.
+
 function applyAttempt(prev: Score | undefined, score: number, maxPoints: number): Score {
   const percentage = toPercent({ score, maxPoints });
   const previousBest = prev ? bestPercent(prev) : -1;
@@ -107,8 +93,7 @@ const scoreTone = (percent: number) => {
 
 const focusRing = 'focus-visible:outline focus-visible:outline-brand-500';
 
-// useState that survives refreshes. Reads after mount so server and client
-// render the same HTML first (avoids Next.js hydration mismatches).
+
 function useLocalStorage<T>(key: string, initial: T) {
   const [value, setValue] = useState<T>(initial);
   const [loaded, setLoaded] = useState(false);
@@ -118,17 +103,15 @@ function useLocalStorage<T>(key: string, initial: T) {
       const saved = localStorage.getItem(key);
       if (saved !== null) setValue(JSON.parse(saved));
     } catch {
-      // Corrupt data or storage blocked: fall back to the initial value
     }
     setLoaded(true);
   }, [key]);
 
   useEffect(() => {
-    if (!loaded) return; // don't overwrite saved data with the initial value
+    if (!loaded) return; 
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch {
-      // Storage full or blocked: keep working in memory
     }
   }, [key, value, loaded]);
 
@@ -256,6 +239,9 @@ function PbqDetail({
 
   return (
     <div className="mx-auto w-full max-w-7xl">
+      {/* Prompts phone users to rotate to landscape while a simulation is open */}
+      <RotateOverlay />
+
       <button
         onClick={onBack}
         className={`mb-5 inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold text-brand-700 transition hover:bg-brand-200 hover:text-brand-800 ${focusRing}`}
