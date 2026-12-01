@@ -6,7 +6,10 @@ import {
   Users,
   Building2,
 } from 'lucide-react';
+import { useState } from 'react';
+import { useAuth } from '@clerk/nextjs';
 import { pricingTiers } from '../types/assets';
+import { createPayFastPayment } from '../../lib/backend';
 
 const tierIcons = {
   PERSONAL: Sparkles,
@@ -15,6 +18,44 @@ const tierIcons = {
 } as const;
 
 export default function PricingBilling() {
+  const { getToken, isSignedIn } = useAuth();
+  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubscribe = async (planId: string) => {
+    if (planId === 'personal') {
+      window.location.href = '/dashboard';
+      return;
+    }
+    if (!isSignedIn) {
+      setError('Please sign in before subscribing.');
+      return;
+    }
+
+    setError(null);
+    setLoadingPlan(planId);
+    try {
+      const { url, fields } = await createPayFastPayment(getToken, planId);
+
+      // PayFast needs a normal form POST, so build one and submit it
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = url;
+      Object.entries(fields).forEach(([name, value]) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = String(value);
+        form.appendChild(input);
+      });
+      document.body.appendChild(form);
+      form.submit();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not start payment');
+      setLoadingPlan(null);
+    }
+  };
+
   return (
     <section className="flex min-h-screen w-full flex-col bg-brand-50 py-16 sm:py-20">
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
@@ -126,18 +167,24 @@ export default function PricingBilling() {
                 {/* Button */}
                 <button
                   type="button"
+                  onClick={() => handleSubscribe(tier.id)}
+                  disabled={loadingPlan !== null}
                   className={`mt-8 w-full rounded-lg px-4 py-3 text-sm font-semibold transition-colors sm:mt-10 ${
                     isFeatured
                       ? 'bg-white text-brand-700 hover:bg-brand-100'
                       : 'border border-brand-300 text-brand-700 hover:border-brand-500 hover:bg-brand-50'
                   }`}
                 >
-                  {tier.buttonLabel}
+                  {loadingPlan === tier.id ? 'REDIRECTING...' : tier.buttonLabel}
                 </button>
               </div>
             );
           })}
         </div>
+
+        {error && (
+          <p className="mt-6 text-center text-sm text-red-600">{error}</p>
+        )}
 
         {/* Trust note */}
         <p className="mt-10 text-center text-sm text-brand-800/70">

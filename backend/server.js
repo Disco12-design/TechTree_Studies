@@ -7,6 +7,7 @@ import profileRoutes from "./Routes/ProfilePageRoute.js";
 import authRoutes from "./Routes/AuthRoute.js";
 import attemptsRoutes from "./Routes/AttemptsRoute.js";
 import pbqRoutes from "./Routes/PBQRoute.js";
+import billingRoutes from "./Routes/PriceBillingRoute.js";
 
 dotenv.config();
 
@@ -56,6 +57,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/attempts", attemptsRoutes);
 app.use("/api/pbq", pbqRoutes);
+app.use("/api/billing", billingRoutes);
 
 // 404 handler for undefined routes (must come after all routes)
 app.use((req, res) => {
