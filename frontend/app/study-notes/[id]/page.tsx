@@ -356,7 +356,7 @@ function StudyNoteReaderContent() {
                     {selectedSection.explain}
                   </p>
 
-                  {!!selectedSection.points?.length && (
+                  {!selectedSection.points?.length && (
                     <div>
                       <h3 className="text-lg font-bold text-brand-800 mb-3">
                         Key Points
