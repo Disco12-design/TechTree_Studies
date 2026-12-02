@@ -35,22 +35,38 @@ export default function PricingBilling() {
     setError(null);
     setLoadingPlan(planId);
     try {
-      const { url, fields } = await createPayFastPayment(getToken, planId);
+      const response = await createPayFastPayment(getToken, planId);
+      
+      if (!response || !response.url || !response.fields) {
+        throw new Error('Invalid payment response from server');
+      }
 
-      // PayFast needs a normal form POST, so build one and submit it
+      const { url, fields } = response;
+
+      // Build form with proper encoding
       const form = document.createElement('form');
       form.method = 'POST';
       form.action = url;
+      form.style.display = 'none';
+
+      // Add all fields as hidden inputs
       Object.entries(fields).forEach(([name, value]) => {
         const input = document.createElement('input');
         input.type = 'hidden';
-        input.name = name;
+        input.name = String(name);
         input.value = String(value);
         form.appendChild(input);
       });
+
+      // Add form to body and submit
       document.body.appendChild(form);
-      form.submit();
+      
+      // Add a small delay to ensure form is in DOM before submitting
+      setTimeout(() => {
+        form.submit();
+      }, 100);
     } catch (err) {
+      console.error('Payment error:', err);
       setError(err instanceof Error ? err.message : 'Could not start payment');
       setLoadingPlan(null);
     }

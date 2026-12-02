@@ -59,12 +59,14 @@ export const createSubscriptionPayment = async (req, res) => {
       m_payment_id: paymentId,
       amount,
       item_name: plan.name,
+      item_description: `${plan.name} - Monthly Subscription`,
       custom_str1: req.userId,
       custom_str2: req.body.plan,
       subscription_type: 1,
       recurring_amount: amount,
       frequency: 3,
       cycles: 0,
+      email_confirmation: 1,
     };
 
     fields.signature = buildSignature(fields);
@@ -80,6 +82,15 @@ export const createSubscriptionPayment = async (req, res) => {
     const cleanFields = Object.fromEntries(
       Object.entries(fields).filter(([, value]) => value !== undefined && value !== ""),
     );
+
+    console.log("Payment created:", {
+      paymentId,
+      plan: req.body.plan,
+      amount,
+      fieldsCount: Object.keys(cleanFields).length,
+      hasSignature: !!cleanFields.signature,
+      hasEmailConfirmation: cleanFields.email_confirmation === 1,
+    });
 
     return res.json({
       success: true,
