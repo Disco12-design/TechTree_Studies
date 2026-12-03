@@ -113,15 +113,24 @@ export async function getOrCreateBackendProfile(
 export const updateBackendStreak = (getToken: GetToken) =>
   request<BackendStreak>("/api/profile/update-streak", getToken, "POST");
 
-export type PayFastPayment = {
-  url: string;
-  fields: Record<string, string | number>;
+export type PaystackPayment = {
+  authorizationUrl: string;
+  reference: string;
 };
 
-export const createPayFastPayment = (getToken: GetToken, plan: string) =>
-  request<PayFastPayment>("/api/billing/create-payment", getToken, "POST", {
+export const createPaystackPayment = (getToken: GetToken, plan: string) =>
+  request<PaystackPayment>("/api/billing/create-payment", getToken, "POST", {
     plan,
   });
+
+export const verifyPaystackPayment = (
+  getToken: GetToken,
+  reference: string,
+) =>
+  request<{ status: string; plan?: string }>(
+    `/api/billing/verify/${encodeURIComponent(reference)}`,
+    getToken,
+  );
 
 export const getBackendAttempts = (getToken: GetToken) =>
   request<ExamAttempt[]>("/api/attempts", getToken);

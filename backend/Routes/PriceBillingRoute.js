@@ -1,14 +1,13 @@
 import express from "express";
 import {
   createSubscriptionPayment,
-  handleNotify,
+  verifySubscriptionPayment,
 } from "../Controllers/PriceBilling.js";
 import { requireAuthentication } from "../middleware/requireAuthentication.js";
 
 const billingRouter = express.Router();
 
-// PayFast posts form data and has no login, so this route is public
-billingRouter.post("/notify", express.urlencoded({ extended: false }), handleNotify);
 billingRouter.post("/create-payment", requireAuthentication, createSubscriptionPayment);
+billingRouter.get("/verify/:reference", requireAuthentication, verifySubscriptionPayment);
 
 export default billingRouter;

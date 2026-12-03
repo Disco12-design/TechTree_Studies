@@ -5,29 +5,25 @@ import { db } from "../config/firebase.js";
 
 const PAYMENTS_COLLECTION = "payments";
 const USERS_COLLECTION = "users";
+const PAYSTACK_API = "https://api.paystack.co";
 
-// Prices live on the server so the client can never change the amount
 const PLANS = {
   student: { name: "TechTree Student", amount: 149 },
   premium: { name: "TechTree Premium", amount: 299 },
 };
 
-const encode = (value) =>
-  encodeURIComponent(String(value).trim()).replace(/%20/g, "+");
+const paystackHeaders = () => ({
+  Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
+  "Content-Type": "application/json",
+});
 
-// PayFast needs the fields in the order they are sent, not sorted
-const buildSignature = (fields) => {
-  const passphrase = process.env.PAYFAST_PASSPHRASE;
-  let query = Object.entries(fields)
-    .filter(([, value]) => value !== undefined && value !== null && value !== "")
-    .map(([key, value]) => `${key}=${encode(value)}`)
-    .join("&");
-
-  if (passphrase) query += `&passphrase=${encode(passphrase)}`;
-  return crypto.createHash("md5").update(query).digest("hex");
+const getPaystackSecret = () => {
+  const secret = process.env.PAYSTACK_SECRET_KEY?.trim();
+  if (!secret || secret.includes("replace")) {
+    throw new Error("PAYSTACK_SECRET_KEY is not configured");
+  }
+  return secret;
 };
-
-const isPublicUrl = (url) => Boolean(url) && !/localhost|127\.0\.0\.1/.test(url);
 
 export const createSubscriptionPayment = async (req, res) => {
   try {
@@ -36,65 +32,61 @@ export const createSubscriptionPayment = async (req, res) => {
       return res.status(400).json({ error: "Invalid plan" });
     }
 
+    getPaystackSecret();
+
     const user = await clerkClient.users.getUser(req.userId);
-    const email = user.primaryEmailAddress?.emailAddress
-      ?? user.emailAddresses?.[0]?.emailAddress;
+    const email =
+      user.primaryEmailAddress?.emailAddress ??
+      user.emailAddresses?.[0]?.emailAddress;
 
-    const paymentId = crypto.randomUUID();
-    const frontendUrl = process.env.FRONTEND_URL;
-    const backendUrl = process.env.BACKEND_URL;
-    const amount = plan.amount.toFixed(2);
+    if (!email) {
+      return res.status(400).json({ error: "The signed-in user has no email address" });
+    }
 
-    const fields = {
-      merchant_id: process.env.PAYFAST_MERCHANT_ID,
-      merchant_key: process.env.PAYFAST_MERCHANT_KEY,
-      return_url: `${frontendUrl}/pricing-billing?status=success`,
-      cancel_url: `${frontendUrl}/pricing-billing?status=cancelled`,
-      notify_url: isPublicUrl(backendUrl)
-        ? `${backendUrl}/api/billing/notify`
-        : undefined,
-      name_first: user.firstName || "Student",
-      name_last: user.lastName || undefined,
-      email_address: email,
-      m_payment_id: paymentId,
-      amount,
-      item_name: plan.name,
-      item_description: `${plan.name} - Monthly Subscription`,
-      custom_str1: req.userId,
-      custom_str2: req.body.plan,
-      subscription_type: 1,
-      recurring_amount: amount,
-      frequency: 3,
-      cycles: 0,
-      email_confirmation: 1,
-    };
+    const reference = `TT-${crypto.randomUUID()}`;
+    const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, "");
+    const callbackUrl = `${frontendUrl}/pricing-billing?status=success`;
 
-    fields.signature = buildSignature(fields);
+    const response = await fetch(`${PAYSTACK_API}/transaction/initialize`, {
+      method: "POST",
+      headers: paystackHeaders(),
+      body: JSON.stringify({
+        email,
+        amount: plan.amount * 100,
+        currency: "ZAR",
+        reference,
+        callback_url: callbackUrl,
+        channels: ["card"],
+        metadata: {
+          userId: req.userId,
+          plan: req.body.plan,
+          planName: plan.name,
+        },
+      }),
+    });
 
-    await db.collection(PAYMENTS_COLLECTION).doc(paymentId).set({
+    const result = await response.json();
+    if (!response.ok || !result.status) {
+      console.error("Paystack initialization failed:", result);
+      return res.status(502).json({
+        error: result.message || "Could not initialize Paystack payment",
+      });
+    }
+
+    await db.collection(PAYMENTS_COLLECTION).doc(reference).set({
       userId: req.userId,
       plan: req.body.plan,
       amount: plan.amount,
       status: "pending",
+      paystackReference: reference,
       createdAt: FieldValue.serverTimestamp(),
     });
 
-    const cleanFields = Object.fromEntries(
-      Object.entries(fields).filter(([, value]) => value !== undefined && value !== ""),
-    );
-
-    console.log("Payment created:", {
-      paymentId,
-      plan: req.body.plan,
-      amount,
-      fieldsCount: Object.keys(cleanFields).length,
-      hasSignature: !!cleanFields.signature,
-      hasEmailConfirmation: cleanFields.email_confirmation === 1,
-    });
-
     return res.json({
-      success: true,
-      data: { url: process.env.PAYFAST_URL, fields: cleanFields },
+      data: {
+        authorizationUrl: result.data.authorization_url,
+        reference,
+      },
     });
   } catch (error) {
     console.error("createSubscriptionPayment error:", error);
@@ -102,66 +94,114 @@ export const createSubscriptionPayment = async (req, res) => {
   }
 };
 
-// PayFast calls this after a payment. Always answer 200 once the data is read.
-export const handleNotify = async (req, res) => {
+export const verifySubscriptionPayment = async (req, res) => {
+  try {
+    const reference = String(req.params.reference || "");
+    if (!reference) {
+      return res.status(400).json({ error: "Payment reference is required" });
+    }
+
+    getPaystackSecret();
+
+    const response = await fetch(
+      `${PAYSTACK_API}/transaction/verify/${encodeURIComponent(reference)}`,
+      {
+        headers: paystackHeaders(),
+      },
+    );
+    const result = await response.json();
+
+    if (!response.ok || !result.status) {
+      return res.status(502).json({
+        error: result.message || "Could not verify Paystack payment",
+      });
+    }
+
+    const transaction = result.data;
+    const metadata = transaction.metadata || {};
+    if (metadata.userId !== req.userId) {
+      return res.status(403).json({ error: "This payment belongs to another user" });
+    }
+
+    if (transaction.status !== "success") {
+      return res.json({ data: { status: transaction.status || "failed" } });
+    }
+
+    await activatePayment(reference, transaction);
+    return res.json({ data: { status: "success", plan: metadata.plan } });
+  } catch (error) {
+    console.error("verifySubscriptionPayment error:", error);
+    return res.status(500).json({ error: "Could not verify payment" });
+  }
+};
+
+const activatePayment = async (reference, transaction) => {
+  const paymentRef = db.collection(PAYMENTS_COLLECTION).doc(reference);
+  const payment = await paymentRef.get();
+  if (!payment.exists) {
+    throw new Error(`Unknown Paystack payment: ${reference}`);
+  }
+
+  const { userId, plan, amount } = payment.data();
+  const amountInCents = Number(transaction.amount);
+  if (!Number.isFinite(amountInCents) || amountInCents !== amount * 100) {
+    throw new Error(`Paystack amount mismatch for payment ${reference}`);
+  }
+
+  await db.collection(PAYMENTS_COLLECTION).doc(reference).set(
+    {
+      status: "complete",
+      paystackId: transaction.id,
+      paystackReference: reference,
+      paidAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true },
+  );
+
+  await db.collection(USERS_COLLECTION).doc(userId).set(
+    {
+      plan,
+      subscriptionStatus: "active",
+      paystackAuthorizationCode:
+        transaction.authorization?.authorization_code || null,
+      paystackCustomerCode: transaction.customer?.customer_code || null,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true },
+  );
+};
+
+export const handlePaystackWebhook = async (req, res) => {
   res.sendStatus(200);
 
   try {
-    const { signature, ...fields } = req.body;
+    const signature = req.get("x-paystack-signature");
+    const secret = getPaystackSecret();
+    const expectedSignature = crypto
+      .createHmac("sha512", secret)
+      .update(req.body)
+      .digest("hex");
 
-    if (buildSignature(fields) !== signature) {
-      console.error("ITN rejected: bad signature");
+    if (
+      !signature ||
+      signature.length !== expectedSignature.length ||
+      !crypto.timingSafeEqual(
+        Buffer.from(signature),
+        Buffer.from(expectedSignature),
+      )
+    ) {
+      console.error("Paystack webhook rejected: bad signature");
       return;
     }
 
-    const validation = await fetch(process.env.PAYFAST_VALIDATE_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams(req.body).toString(),
-    });
-    if ((await validation.text()).trim() !== "VALID") {
-      console.error("ITN rejected: PayFast did not validate");
+    const event = JSON.parse(req.body.toString("utf8"));
+    if (event.event !== "charge.success") {
       return;
     }
 
-    const paymentRef = db.collection(PAYMENTS_COLLECTION).doc(fields.m_payment_id);
-    const payment = await paymentRef.get();
-    if (!payment.exists) {
-      console.error("ITN rejected: unknown payment");
-      return;
-    }
-
-    const { userId, plan, amount } = payment.data();
-    if (Math.abs(Number(fields.amount_gross) - amount) > 0.01) {
-      console.error("ITN rejected: amount mismatch");
-      return;
-    }
-
-    const userRef = db.collection(USERS_COLLECTION).doc(userId);
-
-    if (fields.payment_status === "COMPLETE") {
-      await paymentRef.update({
-        status: "complete",
-        pfPaymentId: fields.pf_payment_id,
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-      await userRef.set(
-        {
-          plan,
-          subscriptionStatus: "active",
-          payfastToken: fields.token || null,
-          updatedAt: FieldValue.serverTimestamp(),
-        },
-        { merge: true },
-      );
-    } else if (fields.payment_status === "CANCELLED") {
-      await paymentRef.update({ status: "cancelled" });
-      await userRef.set(
-        { plan: "personal", subscriptionStatus: "cancelled" },
-        { merge: true },
-      );
-    }
+    const transaction = event.data;
+    await activatePayment(transaction.reference, transaction);
   } catch (error) {
-    console.error("handleNotify error:", error);
+    console.error("handlePaystackWebhook error:", error);
   }
 };

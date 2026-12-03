@@ -8,6 +8,7 @@ import authRoutes from "./Routes/AuthRoute.js";
 import attemptsRoutes from "./Routes/AttemptsRoute.js";
 import pbqRoutes from "./Routes/PBQRoute.js";
 import billingRoutes from "./Routes/PriceBillingRoute.js";
+import { handlePaystackWebhook } from "./Controllers/PriceBilling.js";
 
 dotenv.config();
 
@@ -26,6 +27,13 @@ const clerkOptions = {
     ? { secretKey: process.env.CLERK_SECRET_KEY }
     : {}),
 };
+
+// Paystack must receive the original JSON bytes for webhook signature verification.
+app.post(
+  "/api/billing/paystack-webhook",
+  express.raw({ type: "application/json" }),
+  handlePaystackWebhook,
+);
 
 // Middleware setup
 app.use(
