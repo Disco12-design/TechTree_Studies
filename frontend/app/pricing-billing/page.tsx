@@ -6,10 +6,13 @@ import {
   Users,
   Building2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
 import { pricingTiers } from '../types/assets';
-import { createPayFastPayment } from '../../lib/backend';
+import {
+  createPaystackPayment,
+  verifyPaystackPayment,
+} from '../../lib/backend';
 
 const tierIcons = {
   PERSONAL: Sparkles,
@@ -21,6 +24,29 @@ export default function PricingBilling() {
   const { getToken, isSignedIn } = useAuth();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get('status');
+    const reference =
+      params.get('reference') || params.get('trxref');
+
+    if (status === 'success' && reference && isSignedIn) {
+      verifyPaystackPayment(getToken, reference)
+        .then((result) => {
+          if (result.status === 'success') {
+            setError(null);
+          } else {
+            setError('Payment is not complete yet.');
+          }
+        })
+        .catch((err) => {
+          setError(
+            err instanceof Error ? err.message : 'Could not verify payment',
+          );
+        });
+    }
+  }, [getToken, isSignedIn]);
 
   const handleSubscribe = async (planId: string) => {
     if (planId === 'personal') {
@@ -35,36 +61,13 @@ export default function PricingBilling() {
     setError(null);
     setLoadingPlan(planId);
     try {
-      const response = await createPayFastPayment(getToken, planId);
+      const response = await createPaystackPayment(getToken, planId);
       
-      if (!response || !response.url || !response.fields) {
+      if (!response?.authorizationUrl) {
         throw new Error('Invalid payment response from server');
       }
 
-      const { url, fields } = response;
-
-      // Build form with proper encoding
-      const form = document.createElement('form');
-      form.method = 'POST';
-      form.action = url;
-      form.style.display = 'none';
-
-      // Add all fields as hidden inputs
-      Object.entries(fields).forEach(([name, value]) => {
-        const input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = String(name);
-        input.value = String(value);
-        form.appendChild(input);
-      });
-
-      // Add form to body and submit
-      document.body.appendChild(form);
-      
-      // Add a small delay to ensure form is in DOM before submitting
-      setTimeout(() => {
-        form.submit();
-      }, 100);
+      window.location.href = response.authorizationUrl;
     } catch (err) {
       console.error('Payment error:', err);
       setError(err instanceof Error ? err.message : 'Could not start payment');
