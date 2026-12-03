@@ -25,11 +25,11 @@ const getPaystackSecret = () => {
   return secret;
 };
 
-export const createSubscriptionPayment = async (req, res) => {
+const createSubscriptionPayment = async (req, res) => {
   try {
     const plan = PLANS[req.body?.plan];
     if (!plan) {
-      return res.status(400).json({ error: "Invalid plan" });
+      return ({ error: "Invalid plan" });
     }
 
     getPaystackSecret();
@@ -94,7 +94,7 @@ export const createSubscriptionPayment = async (req, res) => {
   }
 };
 
-export const verifySubscriptionPayment = async (req, res) => {
+const verifySubscriptionPayment = async (req, res) => {
   try {
     const reference = String(req.params.reference || "");
     if (!reference) {
@@ -171,7 +171,7 @@ const activatePayment = async (reference, transaction) => {
   );
 };
 
-export const handlePaystackWebhook = async (req, res) => {
+const handlePaystackWebhook = async (req, res) => {
   res.sendStatus(200);
 
   try {
@@ -205,3 +205,5 @@ export const handlePaystackWebhook = async (req, res) => {
     console.error("handlePaystackWebhook error:", error);
   }
 };
+
+export {createSubscriptionPayment, verifySubscriptionPayment,handlePaystackWebhook};
