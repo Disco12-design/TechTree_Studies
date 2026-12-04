@@ -6,8 +6,13 @@ import { toast } from "sonner";
 import { profile, metrics, examAttempts as mockExamAttempts } from "../types/assets";
 import { Calendar, Award, Plus, Eye, Flame, type LucideIcon } from "lucide-react";
 import { daysUntil, countdownLabel, formatLongDate } from "@/lib/dates";
-import { type SavedProfile, type ExamAttempt } from "@/lib/storage";
-import { getOrCreateBackendProfile, getBackendAttempts, updateBackendStreak } from "@/lib/backend";
+import {
+  getOrCreateBackendProfile,
+  getBackendAttempts,
+  updateBackendStreak,
+  type SavedProfile,
+  type ExamAttempt,
+} from "@/lib/backend";
 import { useAuth, useUser } from "@clerk/nextjs";
 
 
