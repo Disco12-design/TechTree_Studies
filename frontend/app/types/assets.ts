@@ -1359,7 +1359,7 @@ export const pricingTiers: PricingTier[] = [
     description:
       "Perfect for students just starting their certification prep.",
     price: "R0",
-    billing: "/ month",
+    billing: "free forever",
     features: [
       "1 practice exam",
       "3 PBQ simulations",
@@ -1408,10 +1408,10 @@ export const pricingTiers: PricingTier[] = [
       "Advanced exam attempts tracking and analysis",
       "Full calendar and progress tracking",
       "Detailed performance analytics dashboard",
-      "Lifetime access to all current materials",
+      "Full access to all current materials while subscribed",
       "Automatic access to all future updates and new materials",
     ],
-    buttonLabel: "TRY PREMIUM",
+    buttonLabel: "GET PREMIUM",
     buttonAction: "subscribe",
   },
 ];

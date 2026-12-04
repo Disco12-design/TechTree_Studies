@@ -1,4 +1,31 @@
-import type { ExamAttempt } from "./storage";
+export type SavedProfile = { name: string | null; avatar: string | null };
+
+export type IncorrectQuestion = {
+  id: number;
+  number?: number;
+  question: string;
+  userAnswer: string[];
+  correctAnswer: string[];
+  explanation?: string;
+};
+
+// Every question in an attempt, so the Attempts page can filter by outcome.
+export type ReviewQuestion = IncorrectQuestion & { isCorrect: boolean };
+
+export type ExamAttempt = {
+  id: string;
+  code: string;
+  title: string;
+  mode: "practice" | "real";
+  score: number;
+  total: number;
+  date: string;
+  correct: number;
+  incorrect: number;
+  unanswered: number;
+  incorrectQuestions?: IncorrectQuestion[];
+  reviewQuestions?: ReviewQuestion[];
+};
 
 const BACKEND_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL?.trim().replace(/\/+$/, "") ||
@@ -14,6 +41,8 @@ export type BackendProfile = {
   examDate?: string | null;
   streak?: number;
   lastActivityDate?: string;
+  plan?: string;
+  subscriptionStatus?: string;
 };
 
 export type BackendStreak = {
@@ -116,7 +145,33 @@ export const updateBackendStreak = (getToken: GetToken) =>
 export type PaystackPayment = {
   authorizationUrl: string;
   reference: string;
+  plan: string;
+  planName: string;
+  amount: number;
+  currency: string;
 };
+
+export type PaystackVerification = {
+  status: string;
+  reference: string;
+  plan?: string;
+  planName?: string;
+  amount?: number;
+  currency?: string;
+  paidAt?: string;
+  message?: string;
+};
+
+export type BillingStatus = {
+  plan: string;
+  planName: string;
+  subscriptionStatus: string;
+  nextPaymentDate: string | null;
+  hasPaystackSubscription: boolean;
+};
+
+export const getBillingStatus = (getToken: GetToken) =>
+  request<BillingStatus>("/api/billing/status", getToken);
 
 export const createPaystackPayment = (getToken: GetToken, plan: string) =>
   request<PaystackPayment>("/api/billing/create-payment", getToken, "POST", {
@@ -127,10 +182,13 @@ export const verifyPaystackPayment = (
   getToken: GetToken,
   reference: string,
 ) =>
-  request<{ status: string; plan?: string }>(
+  request<PaystackVerification>(
     `/api/billing/verify/${encodeURIComponent(reference)}`,
     getToken,
   );
+
+export const unsubscribePaystack = (getToken: GetToken) =>
+  request<BillingStatus>("/api/billing/unsubscribe", getToken, "POST");
 
 export const getBackendAttempts = (getToken: GetToken) =>
   request<ExamAttempt[]>("/api/attempts", getToken);
