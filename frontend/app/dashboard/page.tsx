@@ -3,8 +3,8 @@
 import { useState, useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { profile, metrics, examAttempts as mockExamAttempts } from "../types/assets";
-import { Calendar, Award, Plus, Eye, Flame, type LucideIcon } from "lucide-react";
+import { profile } from "../types/assets";
+import { Calendar, Award, Plus, Eye, Flame, BarChart3, Trophy, TrendingUp, CheckCircle, type LucideIcon } from "lucide-react";
 import { daysUntil, countdownLabel, formatLongDate } from "@/lib/dates";
 import {
   getOrCreateBackendProfile,
@@ -101,6 +101,32 @@ function getAttemptResult(score: number, total: number): "pass" | "fail" {
 }
 
 
+function calculateMetrics(attempts: ExamAttempt[]) {
+  if (attempts.length === 0) {
+    return {
+      examsTaken: 0,
+      averageScore: 0,
+      bestScore: 0,
+      passCount: 0,
+      passRate: "0%",
+    };
+  }
+
+  const scores = attempts.map((a) => (a.score / a.total) * 100);
+  const averageScore = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+  const bestScore = Math.round(Math.max(...scores));
+  const passCount = attempts.filter((a) => (a.score / a.total) * 100 >= 70).length;
+  const passRate = Math.round((passCount / attempts.length) * 100);
+
+  return {
+    examsTaken: attempts.length,
+    averageScore,
+    bestScore,
+    passCount,
+    passRate: `${passRate}%`,
+  };
+}
+
 export default function Dashboard() {
   const router = useRouter();
   const ProfileIcon = profile.icon;
@@ -114,6 +140,7 @@ export default function Dashboard() {
   const { getToken, isSignedIn } = useAuth();
   const displayName = saved.name ?? profile.name;
   const nameVisibility = ready ? "" : "invisible";
+  const metrics = calculateMetrics(attempts);
 
   useEffect(() => {
     setReady(true);
@@ -246,9 +273,6 @@ export default function Dashboard() {
               </p>
             </div>
           </div>
-          <p className="mt-1 text-sm text-brand-600 sm:text-base">
-            CompTIA Security+ &amp; AWS SAA-C03 Candidate
-          </p>
         </section>
 
         {/* Target exam */}
@@ -315,44 +339,30 @@ export default function Dashboard() {
           </h2>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
             <MetricCard
-              label={metrics.examsTaken.label}
-              value={metrics.examsTaken.value}
-              icon={metrics.examsTaken.icon}
-              footer={
-                <>
-                  <span className="font-semibold">{metrics.examsTaken.change}</span>{" "}
-                  {metrics.examsTaken.changeLabel}
-                </>
-              }
+              label="Exams Taken"
+              value={metrics.examsTaken}
+              icon={TrendingUp}
             />
             <MetricCard
-              label={metrics.averageScore.label}
-              value={metrics.averageScore.value}
-              unit={metrics.averageScore.maxValue}
-              icon={metrics.averageScore.icon}
-              footer={
-                <>
-                  <span className="font-semibold">{metrics.averageScore.change}</span>{" "}
-                  {metrics.averageScore.changeLabel}
-                </>
-              }
+              label="Average Score"
+              value={metrics.averageScore}
+              unit="%"
+              icon={BarChart3}
             />
             <MetricCard
-              label={metrics.bestScore.label}
-              value={metrics.bestScore.value}
-              unit={metrics.bestScore.maxValue}
-              icon={metrics.bestScore.icon}
+              label="Best Score"
+              value={metrics.bestScore}
+              unit="%"
+              icon={Trophy}
             />
             <MetricCard
-              label={metrics.passRate.label}
-              value={metrics.passRate.value}
-              icon={metrics.passRate.icon}
+              label="Pass Rate"
+              value={metrics.passRate}
+              icon={CheckCircle}
               footer={
                 <>
-                  <span className="font-semibold">{metrics.passRate.detail}</span>
-                  <span className="mt-0.5 block text-brand-500">
-                    ({metrics.passRate.cutScore})
-                  </span>
+                  <span className="font-semibold">{metrics.passCount}</span> of{" "}
+                  {metrics.examsTaken} passed
                 </>
               }
             />

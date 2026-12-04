@@ -1,34 +1,87 @@
+
 import { db } from "../config/firebase.js";
 import { FieldValue } from "firebase-admin/firestore";
 
 const USERS_COLLECTION = "users";
 const ACTIVITY_TIME_ZONE = "Africa/Johannesburg";
 const TIMESTAMP_FIELDS = ["createdAt", "updatedAt", "lastActivityDate"];
+
 const MAX_NAME_LENGTH = 100;
 const MAX_EMAIL_LENGTH = 254;
 
-
+// Shared helpers
 const sendSuccess = (res, data) => res.json({ success: true, data });
 const sendError = (res, message) => res.json({ error: message });
-const getProfileRef = (userId) => db.collection(USERS_COLLECTION).doc(userId);
 
-// A profile only counts as "created" once it has a createdAt timestamp
+const getProfileRef = (userId) =>
+  db.collection(USERS_COLLECTION).doc(userId);
+
 const isCreatedProfile = (snapshot) =>
   snapshot.exists && Boolean(snapshot.data()?.createdAt);
 
 const serializeProfile = (profile) => {
-  const serialized = { ...profile };
+  const data = { ...profile };
 
-  for (const field of TIMESTAMP_FIELDS) {
-    if (serialized[field]?.toDate) {
-      serialized[field] = serialized[field].toDate();
+  TIMESTAMP_FIELDS.forEach((field) => {
+    if (data[field]?.toDate) {
+      data[field] = data[field].toDate();
     }
-  }
+  });
 
-  return serialized;
+  return data;
 };
 
-const toUtcMidnight = (date) => new Date(`${date}T00:00:00.000Z`);
+// Profile validation
+const isNonEmptyString = (value, maxLength) =>
+  typeof value === "string" &&
+  value.trim().length > 0 &&
+  value.trim().length <= maxLength;
+
+const FIELD_VALIDATORS = {
+  firstName: (value) => isNonEmptyString(value, MAX_NAME_LENGTH),
+  lastName: (value) =>
+    typeof value === "string" && value.trim().length <= MAX_NAME_LENGTH,
+  email: (value) => isNonEmptyString(value, MAX_EMAIL_LENGTH),
+  examDate: (value) => value === null || typeof value === "string",
+};
+
+const getValidProfileFields = (body) => {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return { error: "Request body must be an object" };
+  }
+
+  const fields = {};
+
+  for (const [field, validate] of Object.entries(FIELD_VALIDATORS)) {
+    const value = body[field];
+
+    if (value === undefined) continue;
+
+    if (!validate(value)) {
+      return { error: `Invalid ${field}` };
+    }
+
+    fields[field] =
+      typeof value === "string" ? value.trim() : value;
+  }
+
+  return { fields };
+};
+
+const readProfileFields = (req, res) => {
+  const { fields, error } = getValidProfileFields(req.body);
+
+  if (error) {
+    sendError(res, error);
+    return null;
+  }
+
+  return fields;
+};
+
+// Activity date helpers
+const toUtcMidnight = (date) =>
+  new Date(`${date}T00:00:00.000Z`);
 
 const isValidActivityDate = (value) =>
   typeof value === "string" &&
@@ -39,6 +92,7 @@ const isValidActivityDate = (value) =>
 const previousDate = (date) => {
   const previous = toUtcMidnight(date);
   previous.setUTCDate(previous.getUTCDate() - 1);
+
   return previous.toISOString().slice(0, 10);
 };
 
@@ -62,9 +116,7 @@ const activityDateToday = () => {
 const activityDateFromProfile = (profile) => {
   const value = profile?.lastActivityDate;
 
-  if (isValidActivityDate(value)) {
-    return value;
-  }
+  if (isValidActivityDate(value)) return value;
 
   if (value?.toDate) {
     return value.toDate().toISOString().slice(0, 10);
@@ -73,62 +125,11 @@ const activityDateFromProfile = (profile) => {
   return null;
 };
 
-const isString = (value) => typeof value === "string";
-
-const isNonEmptyString = (value, maxLength) =>
-  isString(value) &&
-  value.trim().length > 0 &&
-  value.trim().length <= maxLength;
-
-const FIELD_VALIDATORS = {
-  firstName: (value) => isNonEmptyString(value, MAX_NAME_LENGTH),
-  lastName: (value) => isString(value) && value.trim().length <= MAX_NAME_LENGTH,
-  email: (value) => isNonEmptyString(value, MAX_EMAIL_LENGTH),
-  examDate: (value) => value === null || isString(value),
-};
-
-const getValidProfileFields = (body) => {
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return { error: "Request body must be an object" };
-  }
-
-  const fields = {};
-
-  for (const [field, isValid] of Object.entries(FIELD_VALIDATORS)) {
-    const value = body[field];
-
-    if (value === undefined) {
-      continue;
-    }
-
-    if (!isValid(value)) {
-      return { error: `Invalid ${field}` };
-    }
-
-    fields[field] = isString(value) ? value.trim() : value;
-  }
-
-  return { fields };
-};
-
-// Validates the request body; sends the error and returns null if invalid
-const readProfileFields = (req, res) => {
-  const { fields, error } = getValidProfileFields(req.body);
-
-  if (error) {
-    sendError(res, error);
-    return null;
-  }
-
-  return fields;
-};
-
-const isMissingRequiredField = (value) =>
-  typeof value !== "string" || value.length === 0;
-  
-
+// Streak helpers
 const getStoredStreak = (profile) =>
-  Number.isInteger(profile.streak) && profile.streak >= 0 ? profile.streak : 0;
+  Number.isInteger(profile.streak) && profile.streak >= 0
+    ? profile.streak
+    : 0;
 
 const calculateStreak = ({ lastActivityDate, storedStreak, today }) => {
   if (lastActivityDate === today) {
@@ -142,25 +143,22 @@ const calculateStreak = ({ lastActivityDate, storedStreak, today }) => {
   return 1;
 };
 
-// Create a new profile in Firestore
+// Create profile
 const createProfile = async (req, res) => {
   const fields = readProfileFields(req, res);
-
-  if (!fields) {
-    return;
-  }
+  if (!fields) return;
 
   const { firstName, lastName, email, examDate } = fields;
 
-  if (isMissingRequiredField(firstName) || isMissingRequiredField(email)) {
+  if (!firstName || !email) {
     return sendError(res, "firstName and email are required");
   }
 
   try {
     const profileRef = getProfileRef(req.userId);
-    const existingProfile = await profileRef.get();
+    const snapshot = await profileRef.get();
 
-    if (isCreatedProfile(existingProfile)) {
+    if (isCreatedProfile(snapshot)) {
       return sendError(res, "Profile already exists");
     }
 
@@ -168,14 +166,15 @@ const createProfile = async (req, res) => {
       firstName,
       lastName,
       email,
-      ...(examDate !== undefined ? { examDate } : {}),
-      streak: existingProfile.data()?.streak ?? 0,
+      ...(examDate !== undefined && { examDate }),
+      streak: snapshot.data()?.streak ?? 0,
       lastActivityDate: FieldValue.serverTimestamp(),
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     };
 
     await profileRef.set(profile, { merge: true });
+
     const savedProfile = await profileRef.get();
 
     return sendSuccess(res, serializeProfile(savedProfile.data()));
@@ -185,7 +184,7 @@ const createProfile = async (req, res) => {
   }
 };
 
-// Get the user's profile from Firestore
+// Get profile
 const getProfile = async (req, res) => {
   try {
     const snapshot = await getProfileRef(req.userId).get();
@@ -201,13 +200,10 @@ const getProfile = async (req, res) => {
   }
 };
 
-// Update the user's profile in Firestore
+// Update profile
 const updateProfile = async (req, res) => {
   const updateData = readProfileFields(req, res);
-
-  if (!updateData) {
-    return;
-  }
+  if (!updateData) return;
 
   if (Object.keys(updateData).length === 0) {
     return sendError(res, "No valid fields to update");
@@ -235,7 +231,7 @@ const updateProfile = async (req, res) => {
   }
 };
 
-// Update the user's streak in Firestore
+// Update streak
 const updateStreak = async (req, res) => {
   const today = activityDateToday();
 
@@ -245,11 +241,10 @@ const updateStreak = async (req, res) => {
     const result = await db.runTransaction(async (transaction) => {
       const snapshot = await transaction.get(profileRef);
 
-      if (!isCreatedProfile(snapshot)) {
-        return null;
-      }
+      if (!isCreatedProfile(snapshot)) return null;
 
       const profile = snapshot.data();
+
       const streak = calculateStreak({
         lastActivityDate: activityDateFromProfile(profile),
         storedStreak: getStoredStreak(profile),
@@ -276,7 +271,7 @@ const updateStreak = async (req, res) => {
   }
 };
 
-// Update the user's exam date in Firestore
+// Update exam date
 const updateExamDate = async (req, res) => {
   const { examDate } = req.body ?? {};
 
@@ -303,6 +298,5 @@ const updateExamDate = async (req, res) => {
     return sendError(res, "Error when updating exam date");
   }
 };
-
 
 export {getProfile, createProfile, updateProfile, updateStreak, updateExamDate};
