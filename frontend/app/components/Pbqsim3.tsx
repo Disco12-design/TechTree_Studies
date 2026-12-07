@@ -143,8 +143,13 @@ const labelStyle = (size = 15): CSSProperties => ({
 
 function NetworkDiagram() {
   return (
-    <div className="bg-white border border-gray-400 p-2 overflow-x-auto">
-      <svg viewBox="0 0 1030 520" className="w-full min-w-160" role="img" aria-label="Network diagram">
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label="Network diagram"
+      className="overflow-x-auto border border-gray-400 bg-white p-2 focus-visible:outline-2 focus-visible:outline-blue-600"
+    >
+      <svg viewBox="0 0 1030 520" className="w-full min-w-[540px]" role="img" aria-label="Network diagram">
         <text x="12" y="24" style={{ ...labelStyle(17), textAnchor: 'start' }}>Network Diagram</text>
 
         {ZONES.map(([x, y, w, h, fill, stroke]) => (
@@ -290,7 +295,7 @@ export default function PbqDragSim({ pbq, onScore }: SimProps<PbqListings>) {
         if (onRemove) return;
         if (!submitted) setPicked(picked === server.id ? null : server.id);
       }}
-      className={`flex items-center gap-1.5 rounded border px-2 py-1.5 text-sm font-medium select-none ${
+      className={`flex min-h-10 items-center gap-1.5 rounded border px-2.5 py-2 text-sm font-medium select-none ${
         fill ? 'h-full w-full min-w-0 justify-center text-center' : ''
       } ${
         submitted ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
@@ -301,8 +306,9 @@ export default function PbqDragSim({ pbq, onScore }: SimProps<PbqListings>) {
       <span className="min-w-0 break-word">{server.label}</span>
       {onRemove && !submitted && (
         <button
+          type="button"
           onClick={(e) => { e.stopPropagation(); onRemove(); }}
-          className="ml-1 shrink-0 opacity-80 hover:opacity-100"
+          className="ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded opacity-85 hover:bg-white/15 hover:opacity-100"
           aria-label={`Remove ${server.label}`}
         >
           <X size={14} />
@@ -333,7 +339,7 @@ export default function PbqDragSim({ pbq, onScore }: SimProps<PbqListings>) {
     const selectStyle = submitted ? resultStyle(r.scanOk) : { borderColor: C.select, background: '#fff' };
 
     return (
-      <div key={l.id} className="grid gap-3 border-b border-gray-300 py-3 last:border-b-0 md:grid-cols-[120px_1fr_190px]">
+      <div key={l.id} className="grid gap-4 border-b border-gray-300 py-4 last:border-b-0 @[620px]:grid-cols-[130px_minmax(0,1fr)_200px]">
         {/* Drop zone */}
         <div>
           <div
@@ -380,7 +386,7 @@ export default function PbqDragSim({ pbq, onScore }: SimProps<PbqListings>) {
               return (
                 <label
                   key={f.id}
-                  className={`flex items-start gap-2 rounded px-1 py-0.5 text-gray-800 ${
+                  className={`flex min-h-10 items-start gap-2 rounded px-1 py-1.5 text-gray-800 ${
                     complianceSelected ? 'opacity-70' : submitted ? 'cursor-default' : 'cursor-pointer hover:bg-gray-50'
                   }`}
                   style={findingStyle(checked, isCorrectFp)}
@@ -419,7 +425,7 @@ export default function PbqDragSim({ pbq, onScore }: SimProps<PbqListings>) {
             value={a.scan}
             onChange={(e) => setScan(l.id, e.target.value)}
             disabled={submitted}
-            className="w-full rounded-sm border-2 bg-white p-2 text-sm text-gray-900"
+            className="min-h-10 w-full rounded-sm border-2 bg-white p-2 text-sm text-gray-900"
             style={selectStyle}
           >
             <option value=""></option>
@@ -438,11 +444,11 @@ export default function PbqDragSim({ pbq, onScore }: SimProps<PbqListings>) {
     if (tab.type !== 'listings') return <div className="text-red-600">Unknown tab type: {tab.type}</div>;
 
     return (
-      <div className="bg-white p-3">
+      <div className="@container bg-white p-3">
         {/* Server tray */}
-        <div className="mb-3 rounded border border-dashed border-gray-400 bg-gray-50 p-2">
-          <p className="mb-1.5 text-xs font-bold text-gray-700">
-            Servers {picked ? '(now click the box beside a listing)' : '(drag onto a listing, or click then click a box)'}
+        <div className="mb-3 rounded border border-dashed border-gray-400 bg-gray-50 p-2.5">
+          <p className="mb-2 text-xs font-bold text-gray-700">
+            Servers {picked ? '(now tap or click a ? box beside a listing)' : '(tap or drag a server onto a ? box beside a listing)'}
           </p>
           <div className="flex min-h-9 flex-wrap gap-2">
             {servers.filter((s) => !placedIds.includes(s.id)).map((s) => renderServerChip(s))}
@@ -487,8 +493,8 @@ export default function PbqDragSim({ pbq, onScore }: SimProps<PbqListings>) {
 
   return (
     <div className="w-full space-y-6">
-      <div className="border border-gray-500 bg-white">
-        <div className="grid gap-4 p-4 md:grid-cols-[270px_1fr]">
+      <div className="@container border border-gray-500 bg-white">
+        <div className="grid gap-4 p-4 @[860px]:grid-cols-[260px_minmax(0,1fr)]">
           <aside className="space-y-2 text-sm text-gray-800">
             <p className="font-bold">SIMULATION</p>
             {sideScenario.map((p, i) => <p key={i}>{p}</p>)}
@@ -496,9 +502,9 @@ export default function PbqDragSim({ pbq, onScore }: SimProps<PbqListings>) {
             {sideInstructions.map((p, i) => <p key={i}>{p}</p>)}
           </aside>
 
-          <section className="rounded" style={{ background: C.panelBg }}>
+          <section className="min-w-0 rounded" style={{ background: C.panelBg }}>
             <div className="flex flex-wrap items-end justify-between gap-2 px-3 pt-3">
-              <div className="flex">
+              <div className="flex flex-wrap gap-1">
                 {pbq.tabs.map((tab) => {
                   const active = activeTab === tab.id;
                   return (
@@ -565,9 +571,9 @@ export default function PbqDragSim({ pbq, onScore }: SimProps<PbqListings>) {
             </div>
           ))}
 
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label="Answer summary" className="overflow-x-auto">
             <p className="mb-3 font-bold text-gray-900">Answer summary - Your answers vs. Correct answers</p>
-            <table className="w-full border-separate border-spacing-0">
+            <table className="w-full min-w-[540px] border-separate border-spacing-0">
               <thead>
                 <tr>
                   {['Listing', 'Question', 'Your Answer', 'Correct Answer', 'Status'].map((h) => (

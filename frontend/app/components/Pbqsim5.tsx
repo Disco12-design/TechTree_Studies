@@ -67,8 +67,8 @@ function ArtifactBody({ a }: { a: Artifact }) {
     return (
       <div className="text-lg">
         <p className="mb-3 text-gray-700">{a.intro}</p>
-        <div className="overflow-x-auto">
-          <table className="w-full border-separate border-spacing-0">
+        <div tabIndex={0} role="region" aria-label="File integrity monitoring table" className="overflow-x-auto">
+          <table className="w-full min-w-[480px] border-separate border-spacing-0">
             <thead>
               <tr>
                 {a.columns.map((c) => (
@@ -136,7 +136,7 @@ function ArtifactBody({ a }: { a: Artifact }) {
 
   if (a.type === "vuln") {
     const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-      <div className="grid grid-cols-[170px_1fr] gap-x-3 py-1">
+      <div className="grid grid-cols-1 gap-x-3 py-1 sm:grid-cols-[150px_1fr]">
         <span className="font-bold text-gray-900">{label}</span>
         <span className="text-gray-700">{children}</span>
       </div>
@@ -259,16 +259,16 @@ export default function PbqKillChainSim({ pbq, onScore }: SimProps<PbqArtifacts>
       style={{ borderColor: C.blue }}
     >
       <div
-        className="px-4 py-3 text-2xl font-medium text-white"
+        className="px-4 py-3 text-lg font-medium text-white sm:text-2xl"
         style={{ background: C.blue }}
       >
         {killChain.title}
       </div>
-      <div className="grid gap-x-6 gap-y-4 p-4 xl:grid-cols-2">
+      <div className="grid gap-x-6 gap-y-4 p-4 @[780px]:grid-cols-2">
         {killChain.rows.map((r) => (
           <div
             key={r.id}
-            className="grid grid-cols-[130px_1fr] items-start gap-2 text-lg"
+            className="grid grid-cols-1 items-start gap-2 text-base @[480px]:grid-cols-[135px_1fr] sm:text-lg"
           >
             <label htmlFor={r.id} className="pt-2 text-gray-800">
               {r.label}
@@ -306,7 +306,7 @@ export default function PbqKillChainSim({ pbq, onScore }: SimProps<PbqArtifacts>
       style={{ borderColor: C.blue }}
     >
       <div
-        className="px-4 py-3 text-2xl font-medium text-white"
+        className="px-4 py-3 text-lg font-medium text-white sm:text-2xl"
         style={{ background: C.blue }}
       >
         {identify.title}
@@ -315,7 +315,7 @@ export default function PbqKillChainSim({ pbq, onScore }: SimProps<PbqArtifacts>
         {identify.rows.map((r) => (
           <div
             key={r.id}
-            className="grid grid-cols-[130px_1fr] items-start gap-2 text-lg"
+            className="grid grid-cols-1 items-start gap-2 text-base @[480px]:grid-cols-[135px_1fr] sm:text-lg"
           >
             <label htmlFor={r.id} className="pt-2 text-gray-800">
               {r.label}
@@ -349,8 +349,8 @@ export default function PbqKillChainSim({ pbq, onScore }: SimProps<PbqArtifacts>
 
   return (
     <div className="w-full space-y-6">
-      <div className="border border-gray-500 bg-white">
-        <div className="grid gap-4 p-4 md:grid-cols-[270px_1fr]">
+      <div className="@container border border-gray-500 bg-white">
+        <div className="grid gap-4 p-4 @[860px]:grid-cols-[260px_minmax(0,1fr)]">
           <aside className="space-y-2 text-sm text-gray-800">
             <p className="font-bold">SIMULATION</p>
             {toList(pbq.scenario).map((p, i) => (
@@ -362,7 +362,7 @@ export default function PbqKillChainSim({ pbq, onScore }: SimProps<PbqArtifacts>
             ))}
           </aside>
 
-          <section className="rounded" style={{ background: C.panelBg }}>
+          <section className="min-w-0 rounded" style={{ background: C.panelBg }}>
             <div className="flex flex-wrap items-end justify-between gap-2 px-3 pt-3">
               <span
                 className="rounded-t px-3 py-1.5 text-xs font-medium"
@@ -379,7 +379,7 @@ export default function PbqKillChainSim({ pbq, onScore }: SimProps<PbqArtifacts>
               </button>
             </div>
 
-            <div className="space-y-3 p-3">
+            <div className="@container space-y-3 p-3">
               <div className="rounded-lg p-4" style={{ background: C.blue }}>
                 <div className="flex flex-wrap justify-around gap-4">
                   {pbq.artifacts.map((a) => {
@@ -500,11 +500,11 @@ export default function PbqKillChainSim({ pbq, onScore }: SimProps<PbqArtifacts>
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label="Kill chain control mapping" className="overflow-x-auto">
             <p className="mb-2 font-bold text-gray-900">
               Part 2: Kill chain control mapping
             </p>
-            <table className="w-full border-separate border-spacing-0">
+            <table className="w-full min-w-[560px] border-separate border-spacing-0">
               <thead>
                 <tr>
                   {["Kill chain item", "Control", "Why"].map((h) => (

@@ -65,8 +65,8 @@ export default function PbqActionPlanSim({ pbq, onScore }: SimProps<PbqActionPla
 
   return (
     <div className="w-full space-y-6">
-      <div className="border border-gray-500 bg-white">
-        <div className="grid gap-4 p-4 md:grid-cols-[270px_1fr]">
+      <div className="@container border border-gray-500 bg-white">
+        <div className="grid gap-4 p-4 @[860px]:grid-cols-[260px_minmax(0,1fr)]">
           <aside className="space-y-2 text-sm text-gray-800">
             <p className="font-bold">SIMULATION</p>
             {toList(pbq.scenario).map((p, i) => <p key={i}>{p}</p>)}
@@ -74,7 +74,7 @@ export default function PbqActionPlanSim({ pbq, onScore }: SimProps<PbqActionPla
             {toList(pbq.instructions).map((p, i) => <p key={i}>{p}</p>)}
           </aside>
 
-          <section className="rounded" style={{ background: C.panelBg }}>
+          <section className="min-w-0 rounded" style={{ background: C.panelBg }}>
             <div className="flex flex-wrap items-end justify-between gap-2 px-3 pt-3">
               <span className="rounded-t px-3 py-1.5 text-xs font-medium" style={{ background: '#ffffff', color: C.tabActiveText }}>
                 {plan.title}
@@ -89,12 +89,12 @@ export default function PbqActionPlanSim({ pbq, onScore }: SimProps<PbqActionPla
             </div>
 
             <div className="p-3">
-              <div className="overflow-x-auto bg-white">
-                <table className="w-full border-separate border-spacing-0 text-sm">
+              <div tabIndex={0} role="region" aria-label={plan.title} className="overflow-x-auto bg-white">
+                <table className="w-full min-w-[540px] border-separate border-spacing-0 text-sm">
                   <thead>
                     <tr>
                       <th className="px-3 py-2 text-left font-bold text-white" style={{ background: C.tableHead }}>Risk Finding</th>
-                      <th className="w-80 px-3 py-2 text-left font-bold text-white" style={{ background: C.tableHead }}>
+                      <th className="min-w-56 px-3 py-2 text-left font-bold text-white sm:w-72" style={{ background: C.tableHead }}>
                         Control to implement
                       </th>
                     </tr>
@@ -157,9 +157,9 @@ export default function PbqActionPlanSim({ pbq, onScore }: SimProps<PbqActionPla
         <div className="space-y-5 border border-gray-500 bg-white p-5 text-sm">
           <h3 className="text-base font-bold text-gray-900">Explanation &amp; Review</h3>
 
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label="Step-by-step risk remediation" className="overflow-x-auto">
             <p className="mb-2 font-bold text-gray-900">Step-by-step risk remediation</p>
-            <table className="w-full border-separate border-spacing-0">
+            <table className="w-full min-w-[560px] border-separate border-spacing-0">
               <thead>
                 <tr>
                   {['Risk Finding', 'Control to implement', 'Why'].map(h => (

@@ -239,8 +239,8 @@ function PbqDetail({
 
   return (
     <div className="mx-auto w-full max-w-7xl">
-      {/* Prompts phone users to rotate to landscape while a simulation is open */}
-      <RotateOverlay />
+      {/* Prompts phone users to switch to a tablet or desktop while a simulation is open */}
+      <RotateOverlay onBack={onBack} />
 
       <button
         onClick={onBack}
@@ -384,6 +384,12 @@ function PbqList({
         <p className="mt-2 max-w-2xl text-base text-gray-600 md:text-lg">
           Practice with interactive simulations to build your cybersecurity skills.
         </p>
+        <div
+          role="note"
+          className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:hidden"
+        >
+          <strong className="font-semibold">Bigger screen recommended:</strong> PBQ simulations have wide network diagrams, logs, and multi-column tables that work best on a tablet, laptop, or desktop.
+        </div>
       </header>
 
       {/* Progress overview section */}
@@ -510,7 +516,7 @@ export default function PBQPage() {
   };
 
   return (
-    <div ref={topRef} className="flex scroll-mt-4 flex-col bg-gray-50 p-4 md:p-8">
+    <div ref={topRef} className="flex scroll-mt-4 flex-col bg-gray-50 p-3 sm:p-5 lg:p-8">
       {current ? (
         <PbqDetail
           pbq={current}
