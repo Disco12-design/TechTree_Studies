@@ -6,6 +6,17 @@ const USERS_COLLECTION = "users";
 const ACTIVITY_TIME_ZONE = "Africa/Johannesburg";
 const TIMESTAMP_FIELDS = ["createdAt", "updatedAt", "lastActivityDate"];
 
+const PAYSTACK_FIELDS = [
+  "paystackCustomerId",
+  "paystackCustomerCode",
+  "paystackSubscriptionCode",
+  "paystackEmailToken",
+  "paystackPlanCode",
+  "paystackId",
+  "paystackReference",
+  "paystackAuthorizationCode",
+];
+
 const MAX_NAME_LENGTH = 100;
 const MAX_EMAIL_LENGTH = 254;
 
@@ -21,6 +32,11 @@ const isCreatedProfile = (snapshot) =>
 
 const serializeProfile = (profile) => {
   const data = { ...profile };
+
+  // Remove sensitive payment fields
+  PAYSTACK_FIELDS.forEach((field) => {
+    delete data[field];
+  });
 
   TIMESTAMP_FIELDS.forEach((field) => {
     if (data[field]?.toDate) {

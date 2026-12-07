@@ -22,7 +22,6 @@ import {
   Trophy,
   CalendarDays,
   GraduationCap,
-  Dumbbell,
   Lightbulb,
   PartyPopper,
   Loader2,
@@ -546,17 +545,13 @@ export default function Attempts() {
                           </span>
 
                           <span
-                            className={`flex items-center gap-1.5 font-medium ${
+                            className={`flex items-center  gap-1.5 font-light ${
                               isPractice
-                                ? "text-blue-700"
+                                ? "text-black/70"
                                 : "text-gray-700"
                             }`}
                           >
-                            {isPractice ? (
-                              <Dumbbell className="h-3.5 w-3.5" />
-                            ) : (
-                              <GraduationCap className="h-3.5 w-3.5" />
-                            )}
+                          
 
                             {isPractice ? "Practice exam" : "Real exam"}
                           </span>
