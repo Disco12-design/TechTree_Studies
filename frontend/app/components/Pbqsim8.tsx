@@ -94,8 +94,8 @@ export default function PbqLogSim({ pbq, onScore }: SimProps<PbqLogAnalysis>) {
 
   return (
     <div className="w-full space-y-6">
-      <div className="border border-gray-500 bg-white">
-        <div className="grid gap-4 p-4 md:grid-cols-[270px_1fr]">
+      <div className="@container border border-gray-500 bg-white">
+        <div className="grid gap-4 p-4 @[860px]:grid-cols-[260px_minmax(0,1fr)]">
           <aside className="space-y-2 text-sm text-gray-800">
             <p className="font-bold">SIMULATION</p>
             {toList(pbq.scenario).map((p, i) => <p key={i}>{p}</p>)}
@@ -105,7 +105,7 @@ export default function PbqLogSim({ pbq, onScore }: SimProps<PbqLogAnalysis>) {
 
           <section className="min-w-0 rounded" style={{ background: C.panelBg }}>
             <div className="flex flex-wrap items-end justify-between gap-2 px-3 pt-3">
-              <div className="flex" role="tablist" aria-label="Evidence">
+              <div className="flex flex-wrap gap-1" role="tablist" aria-label="Evidence">
                 {pbq.tabs.map((t) => {
                   const active = tab === t.id;
                   return (
@@ -133,7 +133,7 @@ export default function PbqLogSim({ pbq, onScore }: SimProps<PbqLogAnalysis>) {
               </button>
             </div>
 
-            <div className="space-y-3 p-3">
+            <div className="@container space-y-3 p-3">
               <div
                 role="tabpanel"
                 tabIndex={0}
@@ -174,7 +174,7 @@ export default function PbqLogSim({ pbq, onScore }: SimProps<PbqLogAnalysis>) {
                 )}
               </div>
 
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid gap-3 @[620px]:grid-cols-2">
                 <div className="space-y-3">
                   <div className="rounded border border-gray-300 bg-white p-3">
                     <label className="mb-2 block text-sm font-semibold text-gray-800" htmlFor="pls-ip">{q.ip.prompt}</label>

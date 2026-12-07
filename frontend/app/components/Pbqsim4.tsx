@@ -58,8 +58,13 @@ function NetworkDiagram({ devices }: { devices: HardeningDevice[] }) {
   );
 
   return (
-    <div className="overflow-x-auto border border-gray-400 bg-white p-2">
-      <svg viewBox="0 0 960 470" className="w-full min-w-[640px]" role="img" aria-label="Network diagram">
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label="Network diagram"
+      className="overflow-x-auto border border-gray-400 bg-white p-2 focus-visible:outline-2 focus-visible:outline-blue-600"
+    >
+      <svg viewBox="0 0 960 470" className="w-full min-w-[560px]" role="img" aria-label="Network diagram">
         <text x="12" y="22" style={{ ...name, fontSize: 15 }}>The protocols that should be disabled based on the hardening guidelines</text>
 
         {/* Connections */}
@@ -168,7 +173,7 @@ export default function PbqHardenSim({ pbq, onScore }: SimProps<PbqHardening>) {
           value={a.role}
           disabled={submitted}
           onChange={(e) => patch(d.id, { role: e.target.value })}
-          className="mb-1 w-full rounded-sm border-2 p-2 text-sm text-gray-900"
+          className="mb-1 min-h-10 w-full rounded-sm border-2 p-2 text-sm text-gray-900"
           style={selectStyle(r?.roleOk)}
         >
           <option value=""></option>
@@ -182,7 +187,7 @@ export default function PbqHardenSim({ pbq, onScore }: SimProps<PbqHardening>) {
           value={a.ip}
           disabled={submitted}
           onChange={(e) => patch(d.id, { ip: e.target.value })}
-          className="mb-1 w-full rounded-sm border border-gray-400 bg-white p-2 text-sm text-gray-900"
+          className="mb-1 min-h-10 w-full rounded-sm border border-gray-400 bg-white p-2 text-sm text-gray-900"
         />
         {submitted && <p className="mb-1 text-xs text-gray-600">Reference: {d.correct.ip}</p>}
 
@@ -191,7 +196,7 @@ export default function PbqHardenSim({ pbq, onScore }: SimProps<PbqHardening>) {
           value={a.service}
           disabled={submitted}
           onChange={(e) => patch(d.id, { service: e.target.value })}
-          className="w-full rounded-sm border-2 p-2 text-sm text-gray-900"
+          className="min-h-10 w-full rounded-sm border-2 p-2 text-sm text-gray-900"
           style={selectStyle(r?.serviceOk)}
         >
           <option value=""></option>
@@ -205,7 +210,7 @@ export default function PbqHardenSim({ pbq, onScore }: SimProps<PbqHardening>) {
   const renderTab = (tab: PbqHardening['tabs'][number]) => {
     if (tab.type === 'diagram') return <NetworkDiagram devices={devices} />;
     if (tab.type === 'form') {
-      return <div className="grid gap-3 bg-white p-3 md:grid-cols-2 xl:grid-cols-3">{devices.map(renderDevice)}</div>;
+      return <div className="@container grid gap-3 bg-white p-3 @[540px]:grid-cols-2 @[860px]:grid-cols-3">{devices.map(renderDevice)}</div>;
     }
     return <div className="text-red-600">Unknown tab type: {tab.type}</div>;
   };
@@ -219,8 +224,8 @@ export default function PbqHardenSim({ pbq, onScore }: SimProps<PbqHardening>) {
 
   return (
     <div className="w-full space-y-6">
-      <div className="border border-gray-500 bg-white">
-        <div className="grid gap-4 p-4 md:grid-cols-[270px_1fr]">
+      <div className="@container border border-gray-500 bg-white">
+        <div className="grid gap-4 p-4 @[860px]:grid-cols-[260px_minmax(0,1fr)]">
           <aside className="space-y-2 text-sm text-gray-800">
             <p className="font-bold">SIMULATION</p>
             {sideScenario.map((p, i) => <p key={i}>{p}</p>)}
@@ -228,9 +233,9 @@ export default function PbqHardenSim({ pbq, onScore }: SimProps<PbqHardening>) {
             {sideInstructions.map((p, i) => <p key={i}>{p}</p>)}
           </aside>
 
-          <section className="rounded" style={{ background: C.panelBg }}>
+          <section className="min-w-0 rounded" style={{ background: C.panelBg }}>
             <div className="flex flex-wrap items-end justify-between gap-2 px-3 pt-3">
-              <div className="flex">
+              <div className="flex flex-wrap gap-1">
                 {pbq.tabs.map(tab => {
                   const active = activeTab === tab.id;
                   return (
@@ -298,9 +303,9 @@ export default function PbqHardenSim({ pbq, onScore }: SimProps<PbqHardening>) {
             );
           })}
 
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label="Answer summary" className="overflow-x-auto">
             <p className="mb-2 font-bold text-gray-900">Answer summary</p>
-            <table className="w-full border-separate border-spacing-0">
+            <table className="w-full min-w-[520px] border-separate border-spacing-0">
               <thead>
                 <tr>
                   {['System', 'Role', 'Non-Compliant Service', 'Your answer'].map(h => (

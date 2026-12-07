@@ -18,7 +18,7 @@ const C = {
 const toList = (v: any): string[] => (Array.isArray(v) ? v : v ? [v] : []);
 
 const tableBase =
-  'w-full min-w-[850px] border-separate border-spacing-0 text-sm lg:text-base';
+  'w-full min-w-[660px] border-separate border-spacing-0 text-sm lg:text-base';
 
 const thClass =
   'px-4 py-4 text-left font-semibold text-white border-b border-white/20';
@@ -118,7 +118,7 @@ export default function PbqSim({ pbq, onScore }: PBQSimProps) {
     if (tab.type === 'standards') {
       return (
         <div className="space-y-5">
-          <div className="overflow-x-auto  border border-slate-200 bg-white shadow-sm">
+          <div tabIndex={0} role="region" aria-label="Remediation standards" className="overflow-x-auto border border-slate-200 bg-white shadow-sm">
             <table className={`${tableBase} `}>
               <thead>
                 <tr>
@@ -209,7 +209,7 @@ export default function PbqSim({ pbq, onScore }: PBQSimProps) {
 
     if (tab.type === 'table') {
       return (
-        <div className="overflow-x-auto rounded-xl border border-slate-400 bg-white shadow-sm">
+        <div tabIndex={0} role="region" aria-label="Environment hosts" className="overflow-x-auto rounded-xl border border-slate-400 bg-white shadow-sm">
           <table className={tableBase}>
             <thead>
               <tr>
@@ -264,7 +264,7 @@ export default function PbqSim({ pbq, onScore }: PBQSimProps) {
       );
 
       return (
-        <div className="max-h-[65vh] space-y-4 overflow-y-auto rounded-xl border border-slate-400 bg-white p-4 shadow-sm sm:p-6">
+        <div className="max-h-[65dvh] space-y-4 overflow-y-auto rounded-xl border border-slate-400 bg-white p-4 shadow-sm sm:p-6">
           {tab.items.map((item: any, idx: number) => (
             <div
               key={idx}
@@ -408,8 +408,8 @@ export default function PbqSim({ pbq, onScore }: PBQSimProps) {
 
   return (
     <div className="w-full space-y-6">
-      <div className="border border-gray-500 bg-white">
-        <div className="grid gap-4 p-4 md:grid-cols-[270px_1fr]">
+      <div className="@container border border-gray-500 bg-white">
+        <div className="grid gap-4 p-4 @[860px]:grid-cols-[260px_minmax(0,1fr)]">
           <aside className="space-y-2 text-sm text-gray-800">
             <p className="font-bold">SIMULATION</p>
             {toList(currentTab?.scenario ?? pbq.scenario).map((p: string, i: number) => <p key={i}>{p}</p>)}
@@ -419,7 +419,7 @@ export default function PbqSim({ pbq, onScore }: PBQSimProps) {
 
           <section className="min-w-0 rounded" style={{ background: C.panelBg }}>
             <div className="flex flex-wrap items-end justify-between gap-2 px-3 pt-3">
-              <div className="flex">
+              <div className="flex flex-wrap gap-1">
                 {pbq.tabs.map((tab: any) => {
                   const active = activeTab === tab.id;
                   return (
@@ -446,7 +446,7 @@ export default function PbqSim({ pbq, onScore }: PBQSimProps) {
             </div>
 
             {/* Tab content */}
-            <div className="min-w-0 space-y-4 p-3">
+            <div className="@container min-w-0 space-y-4 p-3">
               {currentTab && renderTab(currentTab)}
 
               {/* Question information toggle */}
@@ -495,7 +495,7 @@ export default function PbqSim({ pbq, onScore }: PBQSimProps) {
                   </p>
                 )}
 
-                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 @[760px]:grid-cols-2">
                   {pbq.questions.map(renderQuestion)}
                 </div>
               </div>

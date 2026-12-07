@@ -51,14 +51,14 @@ export const images = {
   smallLogo: "/Magenta Purple Circuit Tree.png",
 };
 
-export const profile = {
-  name: "Sarah Jenkins",
-  candidateId: "#1",
-  icon: User,
-  surname: 'trevor_vance',
-  email: 'trevor.vance@university.edu',
-  person: "/user.png"
-};
+// export const profile = {
+//   name: "Sarah Jenkins",
+//   candidateId: "#1",
+//   icon: User,
+//   surname: 'trevor_vance',
+//   email: 'trevor.vance@university.edu',
+//   person: "/user.png"
+// };
 
 export const metrics = {
   examsTaken: {

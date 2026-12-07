@@ -109,17 +109,23 @@ function Terminal({ output }: { output: HostOutput }) {
   const isLog = output.type === "proxyLog";
   return (
     <div className="overflow-hidden rounded-lg border-2 border-red-600 bg-[#2b2f3a] text-gray-200">
-      <div className="relative flex items-center px-4 py-3">
-        <div className="flex gap-2" aria-hidden="true">
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <div className="flex shrink-0 gap-2" aria-hidden="true">
           <span className="h-3.5 w-3.5 rounded-full bg-[#ff5f57]" />
           <span className="h-3.5 w-3.5 rounded-full bg-[#febc2e]" />
           <span className="h-3.5 w-3.5 rounded-full bg-[#28c840]" />
         </div>
-        <span className="absolute inset-x-0 text-center text-sm text-gray-400">{output.title}</span>
+        <span className="min-w-0 truncate text-center text-xs text-gray-400 sm:text-sm">{output.title}</span>
+        <div className="hidden w-12 shrink-0 sm:block" aria-hidden="true" />
       </div>
-      <div className="max-h-96 overflow-auto px-5 pb-5 pt-2 font-mono text-sm leading-relaxed">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label={output.title}
+        className="max-h-96 overflow-auto px-4 pb-5 pt-2 font-mono text-xs leading-relaxed sm:px-5 sm:text-sm"
+      >
         {!isLog && <p className="mb-2 font-bold text-gray-300">Active Connections</p>}
-        <table className="w-full min-w-[560px] border-collapse">
+        <table className="w-full min-w-[480px] border-collapse">
           <thead>
             <tr className="text-left text-gray-300">
               {output.columns.map((c) => (
@@ -220,7 +226,7 @@ export default function PbqInvestigationSim({ pbq, onScore, onSubmit }: SimProps
   const gateway = hostsById[pbq.diagram.gatewayHostId];
 
   const selectCls = (ok?: boolean) =>
-    `w-full rounded border p-2 text-gray-900 shadow-sm ${
+    `min-h-10 w-full rounded border p-2 text-gray-900 shadow-sm ${
       locked
         ? ok
           ? "border-green-500 bg-green-50"
@@ -236,8 +242,8 @@ export default function PbqInvestigationSim({ pbq, onScore, onSubmit }: SimProps
 
   return (
     <div className="w-full space-y-6">
-      <div className="border border-gray-500 bg-white">
-        <div className="grid gap-4 p-4 md:grid-cols-[270px_1fr]">
+      <div className="@container border border-gray-500 bg-white">
+        <div className="grid gap-4 p-4 @[860px]:grid-cols-[260px_minmax(0,1fr)]">
           <aside className="space-y-2 text-sm text-gray-800">
             <p className="font-bold">SIMULATION</p>
             {toList(pbq.scenario).map((p, i) => (
@@ -268,14 +274,14 @@ export default function PbqInvestigationSim({ pbq, onScore, onSubmit }: SimProps
               </button>
             </div>
 
-            <div className="space-y-3 p-3">
+            <div className="@container space-y-3 p-3">
       {/* Network diagram */}
       <section
         aria-label="Network diagram"
         className="border border-gray-300 bg-white p-3"
       >
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 @[760px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+          <div className="grid gap-3 @[480px]:grid-cols-2">
             {pbq.diagram.domains.map((d) => (
               <div
                 key={d.id}
@@ -301,13 +307,13 @@ export default function PbqInvestigationSim({ pbq, onScore, onSubmit }: SimProps
             <p className="text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
               Outbound path
             </p>
-            <div className="flex flex-col items-center gap-3 sm:flex-row lg:flex-col xl:flex-row">
+            <div className="flex flex-col items-center gap-3 @[460px]:flex-row @[760px]:flex-col @[1060px]:flex-row">
               <Node icon={ShieldCheck} label={gateway.label} sub={gateway.ip} />
-              <ArrowRight className="hidden text-[#1e3a8a] sm:block lg:hidden xl:block" aria-hidden="true" />
-              <ArrowDown className="text-[#1e3a8a] sm:hidden lg:block xl:hidden" aria-hidden="true" />
+              <ArrowRight className="hidden text-[#1e3a8a] @[460px]:block @[760px]:hidden @[1060px]:block" aria-hidden="true" />
+              <ArrowDown className="text-[#1e3a8a] @[460px]:hidden @[760px]:block @[1060px]:hidden" aria-hidden="true" />
               <Node icon={Cloud} label={pbq.diagram.internet.label} />
-              <ArrowRight className="hidden text-[#1e3a8a] sm:block lg:hidden xl:block" aria-hidden="true" />
-              <ArrowDown className="text-[#1e3a8a] sm:hidden lg:block xl:hidden" aria-hidden="true" />
+              <ArrowRight className="hidden text-[#1e3a8a] @[460px]:block @[760px]:hidden @[1060px]:block" aria-hidden="true" />
+              <ArrowDown className="text-[#1e3a8a] @[460px]:hidden @[760px]:block @[1060px]:hidden" aria-hidden="true" />
               <Node
                 icon={Target}
                 label={pbq.diagram.target.label}
@@ -336,7 +342,7 @@ export default function PbqInvestigationSim({ pbq, onScore, onSubmit }: SimProps
         {selectedHost && activeOutput && (
           <>
             {selectedHost.outputs.length > 1 && (
-              <div className="flex" role="tablist" aria-label={`${selectedHost.label} outputs`}>
+              <div className="flex flex-wrap gap-1" role="tablist" aria-label={`${selectedHost.label} outputs`}>
                 {selectedHost.outputs.map((o) => {
                   const on = o.id === activeOutput.id;
                   return (
@@ -368,12 +374,12 @@ export default function PbqInvestigationSim({ pbq, onScore, onSubmit }: SimProps
         aria-label="Answer area"
         className="border border-gray-300 bg-white p-3"
       >
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 @[720px]:grid-cols-3">
           {questionRows.map(({ key, ok }) => {
             const question = q[key];
             const picked = answers[key];
             return (
-              <div key={key}>
+              <div key={key} className="min-w-0">
                 <label
                   htmlFor={`pi-${key}`}
                   className="mb-2 block text-sm font-semibold text-gray-800"

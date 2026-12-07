@@ -72,7 +72,7 @@ export default function PbqStepSim({ pbq, onScore }: SimProps<Pbq02Steps>) {
                   ['Risk:', item.risk],
                   ['Reference:', item.reference],
                 ].map(([label, value]) => (
-                  <div key={label} className="grid grid-cols-[120px_1fr] gap-x-3">
+                  <div key={label} className="grid grid-cols-1 gap-x-3 sm:grid-cols-[120px_1fr]">
                     <span className="font-bold text-gray-900">{label}</span>
                     <span className="font-mono text-xs text-gray-700 leading-relaxed">{value}</span>
                   </div>
@@ -96,8 +96,8 @@ export default function PbqStepSim({ pbq, onScore }: SimProps<Pbq02Steps>) {
   };
 
   const columns: [Field, string[], string][] = [
-    ['validate', matrix.validateOptions, 'w-44'],
-    ['remediation', matrix.remediationOptions, 'w-full'],
+    ['validate', matrix.validateOptions, 'min-w-36 w-full'],
+    ['remediation', matrix.remediationOptions, 'min-w-44 w-full'],
   ];
 
   const renderMatrix = (tab: MatrixTab) => (
@@ -105,8 +105,8 @@ export default function PbqStepSim({ pbq, onScore }: SimProps<Pbq02Steps>) {
       <p className="font-bold tracking-wide text-gray-900 text-sm">{tab.heading}</p>
       <p className="italic text-sm text-gray-700 mb-4">{tab.text}</p>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm border-separate border-spacing-y-2">
+      <div tabIndex={0} role="region" aria-label="Remediation matrix" className="overflow-x-auto">
+        <table className="w-full min-w-[540px] text-sm border-separate border-spacing-y-2">
           <thead>
             <tr>
               {['System', 'Validate Result', 'Remediation Action'].map(h => (
@@ -162,8 +162,8 @@ export default function PbqStepSim({ pbq, onScore }: SimProps<Pbq02Steps>) {
 
   return (
     <div className="space-y-6 w-full">
-      <div className="border border-gray-500 bg-white">
-        <div className="grid md:grid-cols-[260px_1fr] gap-4 p-4">
+      <div className="@container border border-gray-500 bg-white">
+        <div className="grid @[860px]:grid-cols-[260px_minmax(0,1fr)] gap-4 p-4">
           {/* Left sidebar */}
           <aside className="text-sm text-gray-800 space-y-2">
             <p className="font-bold">SIMULATION</p>
@@ -173,9 +173,9 @@ export default function PbqStepSim({ pbq, onScore }: SimProps<Pbq02Steps>) {
           </aside>
 
           {/* Right: simulation panel */}
-          <section className="rounded" style={{ background: C.panelBg }}>
+          <section className="min-w-0 rounded" style={{ background: C.panelBg }}>
             <div className="flex items-end justify-between gap-2 px-3 pt-3 flex-wrap">
-              <div className="flex">
+              <div className="flex flex-wrap gap-1">
                 {pbq.tabs.map(tab => {
                   const active = activeTab === tab.id;
                   return (
@@ -246,9 +246,9 @@ export default function PbqStepSim({ pbq, onScore }: SimProps<Pbq02Steps>) {
             </div>
           ))}
 
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label="Answer summary" className="overflow-x-auto">
             <p className="font-bold text-gray-900 mb-2">Answer summary</p>
-            <table className="w-full border-separate border-spacing-0">
+            <table className="w-full min-w-[520px] border-separate border-spacing-0">
               <thead>
                 <tr>
                   {['Server', 'Validation Result', 'Remediation Action'].map(h => (

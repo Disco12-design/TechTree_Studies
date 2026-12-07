@@ -38,8 +38,8 @@ function DocumentBody({
 }) {
   if (doc.type === 'audit') {
     return (
-      <div className="overflow-x-auto">
-        <table className="w-full border-separate border-spacing-0 text-sm">
+      <div tabIndex={0} role="region" aria-label="Audit findings" className="overflow-x-auto">
+        <table className="w-full min-w-[540px] border-separate border-spacing-0 text-sm">
           <thead>
             <tr>
               {['Risk', 'Description', 'Risk Rating Score'].map(h => (
@@ -101,8 +101,8 @@ function DocumentBody({
 
   if (doc.type === 'sla') {
     return (
-      <div className="overflow-x-auto">
-        <table className="w-full border-separate border-spacing-0 text-sm">
+      <div tabIndex={0} role="region" aria-label="Remediation SLA" className="overflow-x-auto">
+        <table className="w-full min-w-[520px] border-separate border-spacing-0 text-sm">
           <thead>
             <tr>
               {['Risk category', 'Remediation timeframe', 'Expectation'].map(h => (
@@ -194,8 +194,8 @@ export default function PbqRiskSim({ pbq, onScore }: SimProps<PbqRiskPlan>) {
   /* ---------- Tabs ---------- */
 
   const renderRiskTab = () => (
-    <div className="overflow-x-auto">
-      <table className="w-full border-separate border-spacing-y-1 text-sm">
+    <div tabIndex={0} role="region" aria-label="Risk categorization" className="overflow-x-auto">
+      <table className="w-full min-w-[540px] border-separate border-spacing-y-1 text-sm">
         <thead>
           <tr>
             <th className="w-28 px-2 py-2 text-left text-xs font-bold text-white" style={{ background: C.head2 }}>Risk prioritization</th>
@@ -252,8 +252,8 @@ export default function PbqRiskSim({ pbq, onScore }: SimProps<PbqRiskPlan>) {
   );
 
   const renderControlsTab = () => (
-    <div className="overflow-x-auto">
-      <table className="w-full border-separate border-spacing-y-1 text-sm">
+    <div tabIndex={0} role="region" aria-label="Controls to implement" className="overflow-x-auto">
+      <table className="w-full min-w-[680px] border-separate border-spacing-y-1 text-sm">
         <thead>
           <tr>
             <th className="px-3 py-2 text-left font-bold text-white" style={{ background: C.head2 }}>Risk finding</th>
@@ -278,7 +278,7 @@ export default function PbqRiskSim({ pbq, onScore }: SimProps<PbqRiskPlan>) {
                   )}
                 </td>
                 {[0, 1, 2].map(slot => (
-                  <td key={slot} className="px-1 py-2 align-top">
+                  <td key={slot} className="min-w-36 px-1 py-2 align-top">
                     <select
                       value={row[slot] || ''}
                       onChange={(e) => setControl(f.id, slot, e.target.value)}
@@ -310,8 +310,8 @@ export default function PbqRiskSim({ pbq, onScore }: SimProps<PbqRiskPlan>) {
 
   return (
     <div className="w-full space-y-6">
-      <div className="border border-gray-500 bg-white">
-        <div className="grid gap-4 p-4 md:grid-cols-[270px_1fr]">
+      <div className="@container border border-gray-500 bg-white">
+        <div className="grid gap-4 p-4 @[860px]:grid-cols-[260px_minmax(0,1fr)]">
           <aside className="space-y-2 text-sm text-gray-800">
             <p className="font-bold">SIMULATION</p>
             {toList(pbq.scenario).map((p, i) => <p key={i}>{p}</p>)}
@@ -319,10 +319,10 @@ export default function PbqRiskSim({ pbq, onScore }: SimProps<PbqRiskPlan>) {
             {toList(pbq.instructions).map((p, i) => <p key={i}>{p}</p>)}
           </aside>
 
-          <section className="rounded" style={{ background: C.panelBg }}>
+          <section className="min-w-0 rounded" style={{ background: C.panelBg }}>
             {/* Tabs + reset */}
             <div className="flex flex-wrap items-end justify-between gap-2 px-3 pt-3">
-              <div className="flex">
+              <div className="flex flex-wrap gap-1">
                 {tabs.map(t => {
                   const active = activeTab === t.id;
                   return (
@@ -417,8 +417,8 @@ export default function PbqRiskSim({ pbq, onScore }: SimProps<PbqRiskPlan>) {
         <div className="space-y-5 border border-gray-500 bg-white p-5 text-sm">
           <h3 className="text-base font-bold text-gray-900">Explanation &amp; Review</h3>
 
-          <div className="overflow-x-auto">
-            <table className="w-full border-separate border-spacing-0">
+          <div tabIndex={0} role="region" aria-label="Explanation summary" className="overflow-x-auto">
+            <table className="w-full min-w-[640px] border-separate border-spacing-0">
               <thead>
                 <tr>
                   {['Risk finding', 'Score', 'Category', 'Priority', 'Control(s)', 'Why'].map(h => (

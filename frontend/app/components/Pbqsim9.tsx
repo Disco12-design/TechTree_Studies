@@ -43,8 +43,8 @@ function Mark({ applies }: { applies: boolean }) {
 function SlaTab({ sla }: { sla: Sla }) {
   return (
     <>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-160 border-collapse bg-white text-sm text-gray-900">
+      <div tabIndex={0} role="region" aria-label="Remediation SLA table" className="overflow-x-auto">
+        <table className="w-full min-w-[540px] border-collapse bg-white text-sm text-gray-900">
           <thead className="text-white" style={{ background: C.tableHead }}>
             <tr>
               <th className={th} rowSpan={2}>
@@ -101,8 +101,8 @@ function SlaTab({ sla }: { sla: Sla }) {
 
 function EnvironmentTab({ environment }: { environment: Environment }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-190 border-collapse bg-white text-sm text-gray-900">
+    <div tabIndex={0} role="region" aria-label="Environment servers table" className="overflow-x-auto">
+      <table className="w-full min-w-[600px] border-collapse bg-white text-sm text-gray-900">
         <thead className="text-white" style={{ background: C.tableHead }}>
           <tr>
             {environment.columns.map((c) => (
@@ -216,7 +216,7 @@ export default function PbqRemediationSim({ pbq, onScore, onSubmit }: SimProps<P
   }
 
   const selectCls = (ok?: boolean) =>
-    `w-full rounded border p-2 text-gray-900 shadow-sm ${
+    `min-h-10 w-full rounded border p-2 text-gray-900 shadow-sm ${
       locked
         ? ok
           ? "border-green-500 bg-green-50"
@@ -232,8 +232,8 @@ export default function PbqRemediationSim({ pbq, onScore, onSubmit }: SimProps<P
 
   return (
     <div className="w-full space-y-6">
-      <div className="border border-gray-500 bg-white">
-        <div className="grid gap-4 p-4 md:grid-cols-[270px_1fr]">
+      <div className="@container border border-gray-500 bg-white">
+        <div className="grid gap-4 p-4 @[860px]:grid-cols-[260px_minmax(0,1fr)]">
           <aside className="space-y-2 text-sm text-gray-800">
             <p className="font-bold">SIMULATION</p>
             {toList(pbq.scenario).map((p, i) => (
@@ -247,7 +247,7 @@ export default function PbqRemediationSim({ pbq, onScore, onSubmit }: SimProps<P
 
           <section className="min-w-0 rounded" style={{ background: C.panelBg }}>
             <div className="flex flex-wrap items-end justify-between gap-2 px-3 pt-3">
-              <div className="flex" role="tablist" aria-label="Evidence">
+              <div className="flex flex-wrap gap-1" role="tablist" aria-label="Evidence">
                 {pbq.tabs.map((t) => {
                   const active = tab === t.id;
                   return (
@@ -279,13 +279,13 @@ export default function PbqRemediationSim({ pbq, onScore, onSubmit }: SimProps<P
               </button>
             </div>
 
-            <div className="space-y-3 p-3">
+            <div className="@container space-y-3 p-3">
               <div
                 id="pvr-screen"
                 role="tabpanel"
                 aria-labelledby={`pvr-tab-${tab}`}
                 tabIndex={0}
-                className="min-h-72 max-h-[32rem] overflow-auto"
+                className="min-h-72 max-h-[65dvh] overflow-auto"
               >
                 {activeTab.type === "sla" && <SlaTab sla={activeTab.sla} />}
                 {activeTab.type === "environment" && (
@@ -296,7 +296,7 @@ export default function PbqRemediationSim({ pbq, onScore, onSubmit }: SimProps<P
                 )}
               </div>
 
-      <div className="grid gap-3 md:grid-cols-[1fr_1.6fr]">
+      <div className="grid gap-3 @[600px]:grid-cols-[1fr_1.5fr]">
         <div className="rounded border border-gray-300 bg-white p-3">
           <fieldset>
             <legend className="mb-2 text-sm font-semibold text-gray-800">
@@ -308,7 +308,7 @@ export default function PbqRemediationSim({ pbq, onScore, onSubmit }: SimProps<P
                 return (
                   <label
                     key={o}
-                    className={`flex cursor-pointer items-center gap-2 text-sm text-gray-800 ${
+                    className={`flex min-h-10 cursor-pointer items-center gap-2 py-1 text-sm text-gray-800 ${
                       on ? "font-semibold" : ""
                     } ${locked ? "cursor-default" : ""}`}
                   >

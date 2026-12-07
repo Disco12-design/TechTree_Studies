@@ -1,110 +1,79 @@
+
 import { db } from "../config/firebase.js";
 
+// Get user attempts
 const getUserAttempts = (userId) =>
   db.collection("users").doc(userId).collection("attempts");
 
-const sendError = (res, status, error) => res.status(status).json({ error });
-
-const isCount = (n) => Number.isInteger(n) && n >= 0;
-
-const isNonEmptyString = (value, maxLength) =>
-  typeof value === "string" &&
-  value.trim().length > 0 &&
-  value.length <= maxLength;
-
-const isValidId = (id) =>
-  isNonEmptyString(id, 128) && !id.includes("/") && !id.includes("\\");
-
-const isValidDate = (date) =>
-  typeof date === "string" &&
-  /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-  !Number.isNaN(Date.parse(`${date}T00:00:00.000Z`)) &&
-  new Date(date).toISOString().startsWith(date);
-
-const isValidScore = (score, total) =>
-  Number.isFinite(score) &&
-  Number.isFinite(total) &&
-  typeof total === "number" &&
-  total > 0 &&
-  typeof score === "number" &&
-  score >= 0 &&
-  score <= total;
-
-const isStringArray = (value) =>
-  Array.isArray(value) &&
-  value.length <= 20 &&
-  value.every((item) => isNonEmptyString(item, 500));
-
-const isValidReviewQuestion = (question) => {
-  if (!question || typeof question !== "object" || Array.isArray(question)) {
-    return false;
-  }
-
-  return (
-    Number.isInteger(question.id) &&
-    (question.number === undefined ||
-      (Number.isInteger(question.number) && question.number > 0)) &&
-    isNonEmptyString(question.question, 5000) &&
-    isStringArray(question.userAnswer) &&
-    isStringArray(question.correctAnswer) &&
-    typeof question.isCorrect === "boolean" &&
-    (question.explanation === undefined ||
-      (typeof question.explanation === "string" &&
-        question.explanation.length <= 10000))
-  );
-};
-
-
-// Create a new attempt for the authenticated user
+// Create attempt
 const createAttempt = async (req, res, next) => {
   try {
-    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
-      return sendError("Request body must be an object");
+    const {
+      id, code, title, mode, score, total, date,
+      correct, incorrect, unanswered, average, reviewQuestions
+    } = req.body;
+
+    if (!id || id.length > 128 || id.includes("/") || id.includes("\\")) {
+      return res.status(400).json({ error: "Invalid attempt id" });
     }
 
-    const {id,code,title,mode,score,total,date,correct,incorrect,unanswered,average,reviewQuestions,} = req.body;
+    if (!code?.trim() || !title?.trim()) {
+      return res.status(400).json({ error: "Please provide all required fields" });
+    }
 
-    if (!isValidId(id)) {
-      return sendError("Invalid attempt id");
+    if (!["practice", "real"].includes(mode)) {
+      return res.status(400).json({ error: "Invalid mode" });
     }
-    if (!isNonEmptyString(code, 50) || !isNonEmptyString(title, 200)) {
-      return sendError("Please provide all required fields");
+
+    if (typeof score !== "number" || typeof total !== "number" ||
+        total <= 0 || score < 0 || score > total) {
+      return res.status(400).json({ error: "Invalid score or total" });
     }
-    if (mode !== "practice" && mode !== "real") {
-      return sendError("Mode must be practice or real");
+
+    if (![correct, incorrect, unanswered].every(
+      (n) => Number.isInteger(n) && n >= 0
+    )) {
+      return res.status(400).json({ error: "Invalid question counts" });
     }
-    if (!isValidScore(score, total)) {
-      return sendError("Invalid score or total");
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "") ||
+        Number.isNaN(Date.parse(date))) {
+      return res.status(400).json({ error: "Invalid date" });
     }
-    if (![correct, incorrect, unanswered].every(isCount)) {
-      return sendError("Invalid question counts");
+
+    if (average !== undefined &&
+        (typeof average !== "number" || average < 0 || average > total)) {
+      return res.status(400).json({ error: "Invalid average" });
     }
-    if (!isValidDate(date)) {
-      return sendError("Date must be YYYY-MM-DD");
-    }
-    if (
-      average !== undefined &&
-      (!Number.isFinite(average) || average < 0 || average > total)
-    ) {
-      return sendError("Invalid average");
-    }
-    if (
-      reviewQuestions !== undefined &&
-      (!Array.isArray(reviewQuestions) ||
-        reviewQuestions.length > 500 ||
-        !reviewQuestions.every(isValidReviewQuestion))
-    ) {
-      return sendError("Invalid reviewQuestions");
-    }
-    if (
-      reviewQuestions !== undefined &&
-      reviewQuestions.length !== correct + incorrect + unanswered
-    ) {
-      return sendError(
-        res,
-        400,
-        "reviewQuestions length must match the question counts",
+
+    if (reviewQuestions !== undefined) {
+      if (!Array.isArray(reviewQuestions) ||
+          reviewQuestions.length > 500 ||
+          reviewQuestions.length !== correct + incorrect + unanswered) {
+        return res.status(400).json({ error: "Invalid review questions" });
+      }
+
+      const validQuestions = reviewQuestions.every((q) =>
+        q && typeof q === "object" &&
+        !Array.isArray(q) &&
+        Number.isInteger(q.id) &&
+        (q.number === undefined || (Number.isInteger(q.number) && q.number > 0)) &&
+        typeof q.question === "string" && q.question.trim().length > 0 &&
+        q.question.length <= 5000 &&
+        Array.isArray(q.userAnswer) &&
+        q.userAnswer.length <= 20 &&
+        q.userAnswer.every((a) => typeof a === "string" && a.trim() && a.length <= 500) &&
+        Array.isArray(q.correctAnswer) &&
+        q.correctAnswer.length <= 20 &&
+        q.correctAnswer.every((a) => typeof a === "string" && a.trim() && a.length <= 500) &&
+        typeof q.isCorrect === "boolean" &&
+        (q.explanation === undefined ||
+          (typeof q.explanation === "string" && q.explanation.length <= 10000))
       );
+
+      if (!validQuestions) {
+        return res.status(400).json({ error: "Invalid review questions" });
+      }
     }
 
     const attempt = {
@@ -119,56 +88,74 @@ const createAttempt = async (req, res, next) => {
       incorrect,
       unanswered,
       ...(average !== undefined && { average }),
-      ...(reviewQuestions !== undefined && { reviewQuestions }),
+      ...(reviewQuestions !== undefined && { reviewQuestions })
     };
 
     await getUserAttempts(req.userId).doc(id).set(attempt);
 
-    return res.status(201).json({ data: attempt });
+    res.status(201).json({ data: attempt });
+
   } catch (error) {
     next(error);
   }
 };
 
-// Get all attempts for the user, ordered by date descending
+// Get all attempts
 const getAttempts = async (req, res, next) => {
   try {
     const snapshot = await getUserAttempts(req.userId)
       .orderBy("date", "desc")
       .get();
 
-    return res.json({ data: snapshot.docs.map((doc) => doc.data()) });
+    res.json({ data: snapshot.docs.map((doc) => doc.data()) });
+
   } catch (error) {
     next(error);
   }
 };
 
+// Get single attempt
 const getAttempt = async (req, res, next) => {
   try {
     const { id } = req.params;
-    if (!isValidId(id)) return sendError("Invalid attempt id");
 
-    const snap = await getUserAttempts(req.userId).doc(id).get();
-    if (!snap.exists) return sendError ("Attempt not found");
+    if (!id || id.includes("/") || id.includes("\\")) {
+      return res.status(400).json({ error: "Invalid attempt id" });
+    }
 
-    return res.json({ data: snap.data() });
+    const snapshot = await getUserAttempts(req.userId).doc(id).get();
+
+    if (!snapshot.exists) {
+      return res.status(404).json({ error: "Attempt not found" });
+    }
+
+    res.json({ data: snapshot.data() });
+
   } catch (error) {
     next(error);
   }
 };
 
+// Delete attempt
 const deleteAttempt = async (req, res, next) => {
   try {
     const { id } = req.params;
-    if (!isValidId(id)) return sendError("Invalid attempt id");
+
+    if (!id || id.includes || id.includes("\\")) {
+      return res.status(400).json({ error: "Invalid attempt id" });
+    }
 
     const ref = getUserAttempts(req.userId).doc(id);
-    const snap = await ref.get();
-    if (!snap.exists) return sendError ("Attempt not found");
+    const snapshot = await ref.get();
+
+    if (!snapshot.exists) {
+      return res.status(404).json({ error: "Attempt not found" });
+    }
 
     await ref.delete();
 
-    return res.status(204).end();
+    res.status(204).end();
+
   } catch (error) {
     next(error);
   }
